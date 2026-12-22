@@ -10,6 +10,11 @@ function close(a,b,rel=3e-6,abs=1e-12){assert.ok(Math.abs(a-b)<=Math.max(abs,Mat
 test('normal survival agrees with independent SciPy references, including extreme representable tails',()=>{
  for(const {x,sf} of refs.normal)close(core.normalSF(x),sf,3e-6,1e-300);
 });
+test('near-zero normal tails and nearly identical proportions remain valid probabilities',()=>{
+ for(const x of [1e-15,1e-12,1e-9,1e-6,.001,.009]){assert.ok(core.normalSF(x)<=.5);assert.ok(core.normalSF(-x)>=.5);close(core.normalSF(x)+core.normalSF(-x),1,0,1e-15);}
+ const r=core.compareProportions({aSize:1000000000,aOrders:100000001,bSize:999999000,bOrders:99999901});
+ assert.ok(r.z!==0);assert.ok(r.p>=0&&r.p<=1);assert.ok(!r.sig);
+});
 test('pooled z, p values and Newcombe-Wilson bounds match SciPy references',()=>{
  for(const f of refs.comparisons){const r=core.compareProportions(f.input);if(f.p===null){assert.equal(r.p,null);assert.equal(r.sig,null);}else{close(r.z,f.z);close(r.p,f.p,3e-6,1e-300);}r.ci.forEach((v,i)=>close(v,f.ci[i],3e-6));}
 });

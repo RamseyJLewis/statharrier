@@ -16,6 +16,9 @@ function counts(n,k) {
 export function normalSF(x) {
  if(!finite(x)) { if(x===Infinity)return 0;if(x===-Infinity)return 1;throw Error('Invalid normal argument.'); }
  if(x===0)return 0.5;
+ // The tail approximation has a tiny positive bias near zero; use the
+ // integral of the normal density there so valid p-values cannot exceed one.
+ if(Math.abs(x)<0.01){const x2=x*x;return 0.5-(x/Math.sqrt(2*Math.PI))*(1-x2/6+x2*x2/40);}
  const a=Math.abs(x)/Math.SQRT2, t=1/(1+0.5*a);
  const q=0.5*t*Math.exp(-a*a-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
  return x>0?q:1-q;
@@ -56,7 +59,7 @@ export function approximatePower({aRate,bRate,aSize,bSize,alpha=.05,alternative=
  const delta=bRate-aRate, pooled=(aRate*aSize+bRate*bSize)/(aSize+bSize);
  const critical=normalISF(alternative==='two-sided'?alpha/2:alpha)*Math.sqrt(pooled*(1-pooled)*(1/aSize+1/bSize));
  const sd=Math.sqrt(aRate*(1-aRate)/aSize+bRate*(1-bRate)/bSize);
- return alternative==='greater'?normalSF((critical-delta)/sd):alternative==='less'?normalSF((critical+delta)/sd):normalSF((critical-delta)/sd)+normalSF((critical+delta)/sd);
+ return Math.min(1,alternative==='greater'?normalSF((critical-delta)/sd):alternative==='less'?normalSF((critical+delta)/sd):normalSF((critical-delta)/sd)+normalSF((critical+delta)/sd));
 }
 export function planSample({aRate,bRate,variantShare=.5,alpha=.05,power=.8,alternative='two-sided',dailyTraffic}){
  assertAlpha(alpha);assertAlternative(alternative);
