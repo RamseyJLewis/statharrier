@@ -9,10 +9,10 @@ await runBrowserChecks(async b=>{
  const plan=JSON.parse(await b.download('#exportPlan','statsharrier-plan.json'));
  assert.equal(plan.schema,'harrier-stats-plan/1');assert.ok(plan.achievedPower>=.8);assert.ok(plan.durationDays>0);
  await b.set('#target',13);assert.equal(await b.hidden('#planResult'),true);await b.click('#planBtn');assert.equal(await b.hidden('#planResult'),false);
- await b.screenshot('planner-desktop');await b.print('planner');await b.cdp('Emulation.setEmulatedMedia',{media:'print'});
+ await b.screenshot('planner-desktop');await b.cdp('Emulation.setEmulatedMedia',{media:'print'});
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#comparison")).display'),'none');
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#quickSection")).display'),'none');
- await b.cdp('Emulation.setEmulatedMedia',{media:'screen'});
+ await b.print('planner');await b.cdp('Emulation.setEmulatedMedia',{media:''});
  await b.click('#tabQuick');
  for(const [id,v] of Object.entries({testName:'=SYNTHETIC <img src=x>',aSize:1000,aOrders:100,bSize:1000,bOrders:130}))await b.set('#'+id,v);
  await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.count('#bodyRows img'),0);
@@ -25,7 +25,12 @@ await runBrowserChecks(async b=>{
  await b.screenshot('comparison-desktop');await b.viewport(390,844,true);await b.layout(390);await b.screenshot('comparison-mobile');
  assert.ok(await b.evaluate('const e=document.querySelector(".tablewrap");return e.scrollWidth>e.clientWidth'));
  await b.click('#tabPlanner');await b.layout(390);await b.click('#tabQuick');
- await b.viewport(1280,900);await b.print('comparison');
+ await b.viewport(1280,900);await b.cdp('Emulation.setEmulatedMedia',{media:'print'});
+ assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#plannerSection")).display'),'none');
+ assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#comparison")).display'),'none');
+ assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".tablewrap")).overflowX'),'visible');
+ assert.notEqual(await b.evaluate('return getComputedStyle(document.querySelector("#quickSection")).display'),'none');
+ await b.print('comparison');await b.cdp('Emulation.setEmulatedMedia',{media:''});
  await b.click('#bodyRows button');assert.equal(await b.count('#bodyRows tr'),1);
  console.log('Stats: keyboard navigation, positive/negative counts, local downloads, mobile overflow, print PDF, planner invalidation.');
 });

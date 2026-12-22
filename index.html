@@ -47,7 +47,7 @@
   }
   button:hover { background: var(--bg-accent); }
   button:active { transform: scale(0.98); }
-  button.active, #addBtn { background: var(--signal-fill); color: #fff; border-color: var(--signal-fill); }
+  button.active, #addBtn, #planBtn { background: var(--signal-fill); color: #fff; border-color: var(--signal-fill); }
   .toolbar { display: flex; gap: 8px; margin-bottom: 1.5rem; }
   .toolbar button { flex: 1; }
   .toolbar button.print-btn { flex: 0 0 auto; padding: 0 16px; }
@@ -59,7 +59,7 @@
   table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; margin-top: 1rem; }
   th, td { text-align: left; padding: 8px 6px; border-bottom: 0.5px solid var(--border); }
   th { color: var(--text-secondary); font-weight: 500; }
-  td.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  td.name { white-space: normal; overflow-wrap: anywhere; }
   .tablewrap { overflow-x: auto; }
   .empty-hint { font-size: 13px; color: var(--text-muted); margin-top: 1.5rem; }
   .hint { font-size: 13px; color: var(--text-muted); margin: 10px 0 0; }
