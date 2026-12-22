@@ -7,16 +7,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const read=id=>{const raw=$(id).value;if(raw.trim()==='')throw Error('Complete all required inputs.');return Number(raw);};
 const formatP=r=>r.p==null?'Not estimated':r.pUnderflow?'Below numerical range':r.p<.0001?r.p.toExponential(2):r.p.toFixed(4);
 const allocationText=a=>{
- const observed='Observed B: '+pct(a.observedVariantShare);
+ const observed='B observed: '+pct(a.observedVariantShare);
  if(a.status==='not-checked')return 'Allocation not checked · '+observed;
- const split='Planned B: '+pct(a.variantShare)+' · '+observed;
+ const split='B plan: '+pct(a.variantShare)+' · '+observed;
  if(a.status==='insufficient-expected-counts')return 'Allocation check unavailable (expected count below 5) · '+split;
- return (a.status==='mismatch'?'Allocation mismatch — investigate before interpretation':'No allocation mismatch detected')+' · '+split+' · SRM p: '+formatP(a)+' (α '+a.alpha+')';
+ return (a.status==='mismatch'?'Allocation mismatch — review first':'No allocation mismatch detected')+' · '+split+' · SRM p: '+formatP(a)+' (α '+a.alpha+')';
 };
 const direction={ 'two-sided':'Two-sided',greater:'B > A',less:'B < A' };
 function renderResults(){
  $('resultsWrap').hidden=!results.length;$('emptyHint').hidden=!!results.length;
- $('bodyRows').innerHTML=results.map(r=>'<tr><td class="name">'+esc(r.name)+'<div class="hint">'+r.aOrders.toLocaleString()+'/'+r.aSize.toLocaleString()+' vs '+r.bOrders.toLocaleString()+'/'+r.bSize.toLocaleString()+'</div></td><td>'+pct(r.aCR)+' / '+pct(r.bCR)+'</td><td>'+pp(r.lift)+'</td><td>'+pct(r.relativeLift)+'</td><td>'+Math.round((1-r.alpha)*10000)/100+'%: ['+pp(r.ci[0])+', '+pp(r.ci[1])+']</td><td>'+formatP(r)+'</td><td>'+(r.sig===null?'Descriptive only — sparse cells':r.sig?'Reject equality':'Do not reject equality')+'<div class="hint">'+esc(direction[r.alternative])+' · α '+r.alpha+(r.z==null?'':' · z '+r.z.toFixed(3))+'</div><div class="hint '+(r.allocation.status==='mismatch'?'allocation-warning':'')+'">'+esc(allocationText(r.allocation))+'</div></td><td class="no-print"><button class="remove-btn" data-id="'+r.id+'">Remove</button></td></tr>').join('');
+ $('bodyRows').innerHTML=results.map(r=>'<tr><td class="name">'+esc(r.name)+'<div class="hint">'+r.aOrders.toLocaleString()+'/'+r.aSize.toLocaleString()+' vs '+r.bOrders.toLocaleString()+'/'+r.bSize.toLocaleString()+'</div></td><td>'+pct(r.aCR)+' / '+pct(r.bCR)+'</td><td>'+pp(r.lift)+'</td><td>'+pct(r.relativeLift)+'</td><td>'+Math.round((1-r.alpha)*10000)/100+'%: ['+pp(r.ci[0])+', '+pp(r.ci[1])+']</td><td>'+formatP(r)+'</td><td>'+(r.sig===null?'Descriptive only — sparse cells':r.sig?(r.allocation.status==='mismatch'?'Conditional: reject equality':'Reject equality'):(r.allocation.status==='mismatch'?'Conditional: do not reject equality':'Do not reject equality'))+'<div class="hint">'+esc(direction[r.alternative])+' · α '+r.alpha+(r.z==null?'':' · z '+r.z.toFixed(3))+'</div><div class="hint allocation-note '+(r.allocation.status==='mismatch'?'allocation-warning':'')+'">'+esc(allocationText(r.allocation))+'</div></td><td class="no-print"><button class="remove-btn" data-id="'+r.id+'">Remove</button></td></tr>').join('');
  $('bodyRows').querySelectorAll('button[data-id]').forEach(btn=>btn.addEventListener('click',()=>{const idx=results.findIndex(r=>r.id===Number(btn.dataset.id));if(idx>=0){results.splice(idx,1);renderResults();$('compareStatus').textContent='Result removed.';}}));
 }
 $('comparison').addEventListener('submit',e=>{e.preventDefault();try{
