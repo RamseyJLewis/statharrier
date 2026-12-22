@@ -29,3 +29,7 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 - Add an opt-in fixed-allocation Pearson sample ratio mismatch diagnostic, separate from conversion inference. Pre-specified planned split only, expected counts at least five, diagnostic alpha 0.01. No mismatch is not proof of validity.
 - 15 local tests pass, including 14 independently generated SciPy 1.17.0 allocation reference cases and export/no-plan/invalid-input checks. Browser CI now exercises a balanced and a flagged comparison and version-3 JSON.
 - Private hosted preview remains the previous exact reviewed snapshot until a new preview is explicitly published. No production release, sequential/clustered/adjusted inference or practitioner sign-off.
+
+## Sprint 5 — Harrier CX precision design language
+- Owner-approved graphite/glacier identity, shared wing emblem, independent product accent and legible bright actions. Stats reports use light reading surfaces. No runtime imports, dependencies, telemetry, changes to statistical/rule/model logic, or vendor integrations.
+- Re-run unit, preview packaging and loopback browser checks; review screenshots and print where applicable. Existing private hosted versions remain unchanged until explicitly updated after review.

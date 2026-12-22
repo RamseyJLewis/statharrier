@@ -8,12 +8,12 @@
 <style>
   :root {
     color-scheme: dark;
-    --surface-0: #060d1f; --surface-1: #081227; --surface-2: #0b1730;
-    --text-primary: #e4ecf8; --text-secondary: #b3c1d8; --text-muted: #8fa0bd;
-    --text-success: #91e5c1; --text-danger: #ffb0b6;
-    --border: #1d2d4f; --border-strong: #2b416b;
-    --bg-accent: #172b51; --bg-success: #143c35;
-    --signal: #5b8cff; --signal-fill: #315edc; --radius: 4px;
+    --surface-0: #101820; --surface-1: #121e27; --surface-2: #1a2832;
+    --text-primary: #f1f5f9; --text-secondary: #c0cdd5; --text-muted: #a9bac5;
+    --text-success: #a9d7bf; --text-danger: #ffb0b6;
+    --border: #344653; --border-strong: #637b8a;
+    --bg-accent: #263b48; --bg-success: #214439;
+    --signal: #a5d8ef; --signal-fill: #a5d8ef; --radius: 4px;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   * { box-sizing: border-box; }
@@ -25,35 +25,35 @@
     padding: 2rem 1rem;
   }
   #page {
-    max-width: 1080px;
+    max-width: 1220px;
     margin: 0 auto;
     background: var(--surface-2);
-    border-radius: 4px;
+    border-radius: 5px;
     padding: 2rem;
     border: 0.5px solid var(--border);
   }
-  h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 400; letter-spacing: -.035em; margin: 8px 0 4px; }
-  .subtitle { font-size: 14px; color: var(--text-secondary); margin: 0 0 1.5rem; }
-  label { font-size: 13px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 500; letter-spacing: -.045em; margin: 8px 0 4px; }
+  .subtitle { font-size: 16px; color: var(--text-secondary); margin: 0 0 1.5rem; }
+  label { font-size: 14px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
   input[type="text"], input[type="number"], select {
-    width: 100%; height: 36px; border-radius: var(--radius);
+    width: 100%; height: 42px; border-radius: var(--radius);
     border: 0.5px solid var(--border-strong); padding: 0 10px;
     font-size: 14px; background: var(--surface-0); color: var(--text-primary);
   }
   :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
   button {
-    height: 40px; border-radius: var(--radius); border: 0.5px solid var(--border-strong);
+    height: 44px; border-radius: var(--radius); border: 0.5px solid var(--border-strong);
     background: var(--surface-1); color: var(--text-primary); font-size: 14px; font-weight: 500; cursor: pointer;
   }
   button:hover { background: var(--bg-accent); }
   button:active { transform: scale(0.98); }
-  button.active, #addBtn, #planBtn { background: var(--signal-fill); color: #fff; border-color: var(--signal-fill); }
+  button.active, #addBtn, #planBtn { background: var(--signal-fill); color: #101820; border-color: var(--signal-fill); font-weight:650; }
   .toolbar { display: flex; gap: 8px; margin-bottom: 1.5rem; }
   .toolbar button { flex: 1; }
   .toolbar button.print-btn { flex: 0 0 auto; padding: 0 16px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 1rem; }
   @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
-  .card { background: var(--surface-1); border-radius: 4px; padding: 1rem; border: 0.5px solid var(--border); margin-bottom: 12px; }
+  .card { background: var(--surface-1); border-radius: 5px; padding: 1rem; border: 0.5px solid var(--border); margin-bottom: 12px; }
   .card p.title { font-weight: 600; font-size: 14px; margin: 0 0 12px; }
   .field { margin-bottom: 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; margin-top: 1rem; }
@@ -64,18 +64,18 @@
   .empty-hint { font-size: 13px; color: var(--text-muted); margin-top: 1.5rem; }
   .hint { font-size: 13px; color: var(--text-muted); margin: 10px 0 0; }
   .hint strong { color: var(--text-primary); font-weight: 500; }
-  .summary { background: var(--bg-accent); border-radius: 4px; padding: 1rem; margin: 1rem 0; display: none; }
+  .summary { background: var(--bg-accent); border-radius: 5px; padding: 1rem; margin: 1rem 0; display: none; }
   .summary p { font-size: 14px; margin: 0; }
   .desc { font-size: 13px; color: var(--text-secondary); margin: 0 0 1rem; }
   .math-box {
-    background: var(--surface-1); border-radius: 4px; padding: 1rem; margin-bottom: 1rem;
+    background: var(--surface-1); border-radius: 5px; padding: 1rem; margin-bottom: 1rem;
     font-family: var(--font-mono); font-size: 12.5px; line-height: 1.8; white-space: pre-wrap;
   }
   .math-toggle-btn { height: 28px; padding: 0 8px; font-size: 12px; }
   [hidden] { display: none !important; }
   .remove-btn { border: none; height: auto; background: none; color: var(--text-muted); cursor: pointer; font-size: 14px; }
 
-  .brand { font: 600 12px/1.5 var(--font-mono); letter-spacing: .1em; color: #7fa6ff; }
+  .brand { font: 600 12px/1.5 var(--font-mono); letter-spacing: .1em; color: #a5d8ef; }
   .brand span { color: var(--text-muted); font-weight: 400; }
   .tablewrap table { min-width: 1040px; }
   td, th { font-variant-numeric: tabular-nums; }
@@ -112,10 +112,32 @@
   .tablewrap:focus-visible{outline:2px solid var(--signal)} input,select{min-width:0} .name{max-width:180px;overflow-wrap:anywhere}
   .allocation-warning{font-weight:600;color:var(--text-danger)}
   @media print{[hidden] {display:none !important}.tablewrap{overflow:visible}.tablewrap table{min-width:0}.result-summary{break-inside:avoid}.details-note::details-content{content-visibility:visible!important;display:block;height:auto;} .details-note:not([open])>p{display:block}}
+
+  /* Harrier CX 0.2.0: the light report is a distinct reading surface. */
+  .brand{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:var(--text-primary);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px}
+  .brand-mark{display:inline-block;width:29px;height:22px;background:#a5d8ef;clip-path:polygon(0 0, 48% 29%, 50% 12%, 52% 29%, 100% 0, 82% 45%, 60% 61%, 50% 100%, 40% 61%, 18% 45%);flex-shrink:0}
+  .card{border-top:2px solid var(--signal);padding:1.15rem}
+  input[type="number"],input[type="text"],select{border-width:1px}
+  h2{font-weight:550;letter-spacing:-.025em}
+  button.active:hover,#addBtn:hover,#planBtn:hover{background:#c1e8f7}
+  @media screen{
+    #resultsWrap,#planResult{
+      color-scheme:light;
+      --surface-0:#fff;--surface-1:#f1f5f9;--surface-2:#f1f5f9;
+      --text-primary:#101820;--text-secondary:#405663;--text-muted:#405663;
+      --text-danger:#9f1239;--border:#c1cdd5;--border-strong:#718694;--signal:#23627e;--bg-accent:#e2eef3;
+      background:var(--surface-1);color:var(--text-primary);border:1px solid #c1cdd5;border-radius:5px;padding:clamp(12px,2vw,24px);
+    }
+    #resultsWrap th,#resultsWrap td{border-bottom-color:var(--border);vertical-align:top}
+    #resultsWrap table{margin-top:0} #resultsWrap .hint{font-size:12px;margin-top:5px}
+    #resultsWrap h3{color:var(--text-primary)} #resultsWrap .tablewrap{padding-bottom:8px}
+    #planResult .metric-grid dd{font-size:26px;letter-spacing:-.02em}
+  }
+  @media print{.brand-mark{background:#101820;print-color-adjust:exact}}
 </style>
 </head>
 <body><main id="page">
-<div class="brand">HARRIER CX <span> / EXPERIMENTATION</span></div>
+<div class="brand"><i class="brand-mark" aria-hidden="true"></i> HARRIER CX <span> / EXPERIMENTATION</span></div>
 <h1>StatsHarrier</h1>
 <p class="subtitle">Compare binary conversion rates and plan a fixed-horizon experiment. Reference-tested preview; not a sequential or multiple-comparison method.</p>
 <div class="toolbar no-print" aria-label="Calculator views">

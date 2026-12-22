@@ -22,7 +22,8 @@ await runBrowserChecks(async b=>{
  const csv=await b.download('#exportCsv','statsharrier-results.csv');assert.ok(csv.includes('"\'=SYNTHETIC <img src=x>"'));
  await b.set('#aOrders',2000);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.match(await b.read('#compareStatus'),/conversions between zero and sample size/);
  await b.set('#aOrders',0);await b.set('#bSize',700);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),2);assert.match(await b.read('#bodyRows'),/Descriptive only/);assert.match(await b.read('#bodyRows'),/Allocation mismatch/);assert.match(await b.read('#compareStatus'),/investigate before interpreting/);
- await b.screenshot('comparison-desktop');await b.viewport(390,844,true);await b.layout(390);await b.screenshot('comparison-mobile');
+ assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#resultsWrap")).backgroundColor'),'rgb(241, 245, 249)');
+ await b.screenshot('comparison-desktop');await b.evaluate('document.querySelector("#resultsWrap").scrollIntoView({block:"center"})');await b.screenshot('comparison-report');await b.viewport(390,844,true);await b.layout(390);await b.screenshot('comparison-mobile');
  assert.ok(await b.evaluate('const e=document.querySelector(".tablewrap");return e.scrollWidth>e.clientWidth'));
  await b.click('#tabPlanner');await b.layout(390);await b.click('#tabQuick');
  await b.viewport(1280,900);await b.cdp('Emulation.setEmulatedMedia',{media:'print'});
