@@ -95,8 +95,9 @@
     .no-print { display: none !important; }
     .card, .math-box, .summary { break-inside: avoid; border: 0.5px solid #ccc; }
     table { font-size: 11px; }
-    #quickSection, #plannerSection { display: block !important; }
-    #plannerSection { margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #ccc; }
+    td.name { white-space: normal; overflow: visible; overflow-wrap:anywhere; }
+    table th, table td { overflow-wrap:anywhere; }
+    #plannerSection { margin: 0; padding: 0; border: 0; }
   }
 
   .button-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:1rem}.button-row button{padding:0 14px}
@@ -104,7 +105,7 @@
   .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px}.metric-grid dl{margin:0}.metric-grid dt{font-size:12px;color:var(--text-muted)}.metric-grid dd{margin:4px 0 0;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
   .details-note{font-size:13px;color:var(--text-secondary)}.details-note summary{cursor:pointer;color:var(--text-primary)}
   .tablewrap:focus-visible{outline:2px solid var(--signal)} input,select{min-width:0} .name{max-width:180px;overflow-wrap:anywhere}
-  @media print{[hidden] {display:none !important}.tablewrap table{min-width:0}.result-summary{break-inside:avoid}}
+  @media print{[hidden] {display:none !important}.tablewrap{overflow:visible}.tablewrap table{min-width:0}.result-summary{break-inside:avoid}.details-note::details-content{content-visibility:visible!important;display:block;height:auto;} .details-note:not([open])>p{display:block}}
 </style>
 </head>
 <body><main id="page">

@@ -26,3 +26,6 @@ References: [two-proportion z-test](https://www.statsmodels.org/stable/generated
 Export observed results as local CSV or JSON, and plans as local JSON. CSV strings are quoted with formula-prefix guards. Print the selected view. Real-browser mobile/keyboard/screen-reader/print testing and independent practitioner review still required before release.
 
 [Build roadmap](ROADMAP.md) · [Deployment contract](DEPLOYMENT.md) · [Design and development instructions](AGENTS.md)
+
+### Release checks
+`node --test tests/*.test.mjs` runs the reference and invariant suite. `node scripts/browser-check.mjs` runs the real-browser synthetic checks when Chrome and matching ChromeDriver are installed. Optionally set `CHROME_BIN`, `CHROMEDRIVER_BIN`, and `BROWSER_EVIDENCE_DIR` (a fresh directory). CI keeps the screenshots and generated PDF separately from the website artifact. The checks are not a complete accessibility or independent statistical review.

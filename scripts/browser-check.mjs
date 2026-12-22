@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {runBrowserChecks} from './browser-harness.mjs';
+await runBrowserChecks(async b=>{
+ assert.equal(await b.hidden('#plannerSection'),true);
+ // Real keyboard moves from the first view to the second and activates it.
+ await b.focus('#tabQuick');await b.keyboard('\uE004');assert.equal(await b.active(),'tabPlanner');
+ await b.keyboard('\uE007');assert.equal(await b.hidden('#plannerSection'),false);
+ await b.click('#planBtn');assert.equal(await b.hidden('#planResult'),false);
+ const plan=JSON.parse(await b.download('#exportPlan','statsharrier-plan.json'));
+ assert.equal(plan.schema,'harrier-stats-plan/1');assert.ok(plan.achievedPower>=.8);assert.ok(plan.durationDays>0);
+ await b.set('#target',13);assert.equal(await b.hidden('#planResult'),true);await b.click('#planBtn');assert.equal(await b.hidden('#planResult'),false);
+ await b.screenshot('planner-desktop');await b.print('planner');await b.cdp('Emulation.setEmulatedMedia',{media:'print'});
+ assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#comparison")).display'),'none');
+ assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#quickSection")).display'),'none');
+ await b.cdp('Emulation.setEmulatedMedia',{media:'screen'});
+ await b.click('#tabQuick');
+ for(const [id,v] of Object.entries({testName:'=SYNTHETIC <img src=x>',aSize:1000,aOrders:100,bSize:1000,bOrders:130}))await b.set('#'+id,v);
+ await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.count('#bodyRows img'),0);
+ assert.match(await b.read('#bodyRows'),/3\.00 pp/);
+ const results=JSON.parse(await b.download('#exportJson','statsharrier-results.json'));
+ assert.equal(results.schema,'harrier-stats-results/2');assert.equal(results.results.length,1);assert.equal(results.results[0].name,'=SYNTHETIC <img src=x>');
+ const csv=await b.download('#exportCsv','statsharrier-results.csv');assert.ok(csv.includes('"\'=SYNTHETIC <img src=x>"'));
+ await b.set('#aOrders',2000);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.match(await b.read('#compareStatus'),/conversions between zero and sample size/);
+ await b.set('#aOrders',0);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),2);assert.match(await b.read('#bodyRows'),/Descriptive only/);
+ await b.screenshot('comparison-desktop');await b.viewport(390,844,true);await b.layout(390);await b.screenshot('comparison-mobile');
+ assert.ok(await b.evaluate('const e=document.querySelector(".tablewrap");return e.scrollWidth>e.clientWidth'));
+ await b.click('#tabPlanner');await b.layout(390);await b.click('#tabQuick');
+ await b.viewport(1280,900);await b.print('comparison');
+ await b.click('#bodyRows button');assert.equal(await b.count('#bodyRows tr'),1);
+ console.log('Stats: keyboard navigation, positive/negative counts, local downloads, mobile overflow, print PDF, planner invalidation.');
+});
