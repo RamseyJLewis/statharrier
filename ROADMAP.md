@@ -14,3 +14,7 @@ Original browser-only calculator (`index.html`) handles two-group conversion com
 - Reference fixtures and negative cases run under Node; UI tests cover valid data, invalid input, output, keyboard, responsive and print. No external calls or storage by default.
 - README explains method/assumptions and limitations; setup is minimal. No customer or employer data, no deployment or spend.
 - First draft local results: four Node smoke cases passed; real browser attempt blocked at launch because the installed Chromium wrapper points to a missing binary. Browser/layout, statistics accuracy and accessibility are not accepted yet.
+
+## Implementation update — statistical engine and planner
+
+Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and absolute lift, sparse descriptive-only cases, directional alternatives, approximate power planner with integer arms/duration, local CSV/JSON exports, and reworked accessible form structure. Ten local Node tests pass, including independently generated SciPy reference values and a simulated DOM interaction harness. The former threshold sweep is removed. This is a development preview and not an independent statistical sign-off or real-browser acceptance. Next: practitioner review of methodology/reference fixtures, full real-browser/mobile/keyboard/reader/print tests, edge-case usability, and reviewed release/rollback. No deployment or spend.

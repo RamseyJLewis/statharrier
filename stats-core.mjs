@@ -1,0 +1,97 @@
+// Pure, dependency-free fixed-horizon binary conversion statistics.
+export const METHOD = 'pooled-two-proportion-z-v1';
+export const CI_METHOD = 'newcombe-wilson-v1';
+export const PLAN_METHOD = 'pooled-null-unpooled-alternative-normal-power-v1';
+const MAX_N = 1_000_000_000;
+const ALTERNATIVES = ['two-sided','greater','less'];
+const finite = Number.isFinite;
+function assertAlpha(a) { if (!finite(a) || a < 0.0001 || a > 0.2) throw Error('Alpha must be between 0.0001 and 0.20.'); }
+function assertAlternative(a) { if (!ALTERNATIVES.includes(a)) throw Error('Choose a valid alternative.'); }
+function counts(n,k) {
+ if(!Number.isSafeInteger(n)||n<1||n>MAX_N||!Number.isSafeInteger(k)||k<0||k>n)
+  throw Error('Enter whole-number sample sizes (1–1 billion) and conversions between zero and sample size.');
+}
+// Normal survival function, using a direct complementary-error approximation rather
+// than subtracting from 1 in the positive tail. Absolute/relative tolerances tested against SciPy.
+export function normalSF(x) {
+ if(!finite(x)) { if(x===Infinity)return 0;if(x===-Infinity)return 1;throw Error('Invalid normal argument.'); }
+ if(x===0)return 0.5;
+ const a=Math.abs(x)/Math.SQRT2, t=1/(1+0.5*a);
+ const q=0.5*t*Math.exp(-a*a-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
+ return x>0?q:1-q;
+}
+export function normalISF(p){
+ if(!finite(p)||p<=0||p>=1)throw Error('Probability must lie strictly between zero and one.');
+ if(p===0.5)return 0;
+ let lo=-40,hi=40;
+ for(let i=0;i<100;i++){const mid=(lo+hi)/2;if(normalSF(mid)>p)lo=mid;else hi=mid;}
+ return (lo+hi)/2;
+}
+export function wilson(n,k,alpha=.05){
+ counts(n,k);assertAlpha(alpha);
+ const p=k/n,z=normalISF(alpha/2),z2=z*z,den=1+z2/n;
+ const center=(p+z2/(2*n))/den;
+ const radius=z*Math.sqrt(p*(1-p)/n+z2/(4*n*n))/den;
+ return [Math.max(0,center-radius),Math.min(1,center+radius)];
+}
+export function compareProportions({aSize,aOrders,bSize,bOrders,alpha=.05,alternative='two-sided'}){
+ counts(aSize,aOrders);counts(bSize,bOrders);assertAlpha(alpha);assertAlternative(alternative);
+ const aCR=aOrders/aSize,bCR=bOrders/bSize,lift=bCR-aCR,relativeLift=aCR===0?null:lift/aCR;
+ const [al,au]=wilson(aSize,aOrders,alpha),[bl,bu]=wilson(bSize,bOrders,alpha);
+ const ci=[Math.max(-1,lift-Math.hypot(bCR-bl,au-aCR)),Math.min(1,lift+Math.hypot(bu-bCR,aCR-al))];
+ const pooled=(aOrders+bOrders)/(aSize+bSize);
+ const eligible=Math.min(aOrders,aSize-aOrders,bOrders,bSize-bOrders,aSize*pooled,aSize*(1-pooled),bSize*pooled,bSize*(1-pooled))>=5;
+ const base={method:METHOD,ciMethod:CI_METHOD,aSize,aOrders,bSize,bOrders,alpha,alternative,aCR,bCR,lift,relativeLift,ci,pooled};
+ if(!eligible)return {...base,se:null,z:null,p:null,pUnderflow:false,sig:null,inference:'descriptive-only',reason:'Sparse observed or null-expected cells; a suitable exact method is needed.'};
+ const se=Math.sqrt(pooled*(1-pooled)*(1/aSize+1/bSize)),z=lift/se;
+ const p=alternative==='two-sided'?2*normalSF(Math.abs(z)):alternative==='greater'?normalSF(z):normalSF(-z);
+ return {...base,se,z,p,pUnderflow:p===0,sig:p<alpha,inference:'normal-approximation',reason:null};
+}
+// Under the alternative, approximate the sampling distribution of the difference;
+// use the pooled null variance threshold, and unpooled alternative variance.
+export function approximatePower({aRate,bRate,aSize,bSize,alpha=.05,alternative='two-sided'}){
+ assertAlpha(alpha);assertAlternative(alternative);
+ if(!finite(aRate)||!finite(bRate)||aRate<=0||aRate>=1||bRate<=0||bRate>=1)throw Error('Rates must be strictly between 0 and 1.');
+ counts(aSize,0);counts(bSize,0);
+ const delta=bRate-aRate, pooled=(aRate*aSize+bRate*bSize)/(aSize+bSize);
+ const critical=normalISF(alternative==='two-sided'?alpha/2:alpha)*Math.sqrt(pooled*(1-pooled)*(1/aSize+1/bSize));
+ const sd=Math.sqrt(aRate*(1-aRate)/aSize+bRate*(1-bRate)/bSize);
+ return alternative==='greater'?normalSF((critical-delta)/sd):alternative==='less'?normalSF((critical+delta)/sd):normalSF((critical-delta)/sd)+normalSF((critical+delta)/sd);
+}
+export function planSample({aRate,bRate,variantShare=.5,alpha=.05,power=.8,alternative='two-sided',dailyTraffic}){
+ assertAlpha(alpha);assertAlternative(alternative);
+ if(!finite(aRate)||!finite(bRate)||aRate<=0||aRate>=1||bRate<=0||bRate>=1||aRate===bRate)throw Error('Enter two distinct rates strictly between 0 and 1.');
+ if(!finite(variantShare)||variantShare<.05||variantShare>.95)throw Error('Variant allocation must be 5–95%.');
+ if(!finite(power)||power<.5||power>.99)throw Error('Target power must be 50–99%.');
+ if(!Number.isSafeInteger(dailyTraffic)||dailyTraffic<1||dailyTraffic>MAX_N)throw Error('Enter positive whole-number daily eligible traffic.');
+ const delta=bRate-aRate;
+ if((alternative==='greater'&&delta<=0)||(alternative==='less'&&delta>=0))throw Error('The effect direction must match the pre-specified alternative.');
+ const ratio=variantShare/(1-variantShare), pooled=(aRate+ratio*bRate)/(1+ratio);
+ const zAlpha=normalISF(alternative==='two-sided'?alpha/2:alpha),zPower=normalISF(1-power);
+ const sd0=Math.sqrt(pooled*(1-pooled)*(1+1/ratio)),sd1=Math.sqrt(aRate*(1-aRate)+bRate*(1-bRate)/ratio);
+ // Conservative dominant-tail planning formula, then enforce integer counts and minimum expected cells.
+ let aSize=Math.ceil(Math.max(1,((zAlpha*sd0+zPower*sd1)/Math.abs(delta))**2,5/aRate,5/(1-aRate),5/(bRate*ratio),5/((1-bRate)*ratio),5/pooled,5/(1-pooled),5/(pooled*ratio),5/((1-pooled)*ratio)));
+ for(let i=0;i<1000;i++,aSize++){
+  const bSize=Math.ceil(aSize*ratio);
+  if(aSize>MAX_N||bSize>MAX_N||!Number.isSafeInteger(aSize)||!Number.isSafeInteger(bSize))throw Error('Required sample exceeds supported range; revise planning assumptions.');
+  const adjustedPooled=(aRate*aSize+bRate*bSize)/(aSize+bSize);
+  const enough=Math.min(aSize*aRate,aSize*(1-aRate),bSize*bRate,bSize*(1-bRate),aSize*adjustedPooled,aSize*(1-adjustedPooled),bSize*adjustedPooled,bSize*(1-adjustedPooled))>=5;
+  const achievedPower=approximatePower({aRate,bRate,aSize,bSize,alpha,alternative});
+  if(enough&&achievedPower>=power){
+   const total=aSize+bSize;
+   const durationDays=Math.ceil(Math.max(aSize/(dailyTraffic*(1-variantShare)),bSize/(dailyTraffic*variantShare)));
+   return {method:PLAN_METHOD,aRate,bRate,variantShare,alpha,power,alternative,dailyTraffic,aSize,bSize,total,durationDays,achievedPower,absoluteEffect:delta,relativeEffect:delta/aRate};
+  }
+ }
+ throw Error('No supported integer plan found; revise assumptions.');
+}
+export function csvCell(value){
+ const raw=value==null?'':String(value);
+ // Spreadsheet formula injection guard for user-provided strings, including leading whitespace/control characters.
+ const safe=typeof value==='string'&&/^[\s\u0000-\u001f]*[=+\-@]/u.test(raw)?"'"+raw:raw;
+ return '"'+safe.replaceAll('"','""')+'"';
+}
+export function resultsCsv(results){
+ const keys=['name','aSize','aOrders','bSize','bOrders','aCR','bCR','lift','relativeLift','ciLow','ciHigh','alpha','alternative','z','p','pUnderflow','sig','inference','method','ciMethod'];
+ return [keys.join(','),...results.map(r=>keys.map(k=>csvCell(k==='ciLow'?r.ci[0]:k==='ciHigh'?r.ci[1]:r[k])).join(','))].join('\r\n')+'\r\n';
+}

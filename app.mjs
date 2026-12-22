@@ -1,0 +1,39 @@
+import {compareProportions,planSample,resultsCsv} from './stats-core.mjs';
+const $=id=>document.getElementById(id);
+const results=[];let plan=null;let nextId=1;
+const pct=v=>v==null?'Undefined':(100*v).toFixed(2)+'%';
+const pp=v=>(100*v).toFixed(2)+' pp';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const read=id=>{const raw=$(id).value;if(raw.trim()==='')throw Error('Complete all required inputs.');return Number(raw);};
+const formatP=r=>r.p==null?'Not estimated':r.pUnderflow?'Below numerical range':r.p<.0001?r.p.toExponential(2):r.p.toFixed(4);
+const direction={ 'two-sided':'Two-sided',greater:'B > A',less:'B < A' };
+function renderResults(){
+ $('resultsWrap').hidden=!results.length;$('emptyHint').hidden=!!results.length;
+ $('bodyRows').innerHTML=results.map(r=>'<tr><td class="name">'+esc(r.name)+'<div class="hint">'+r.aOrders.toLocaleString()+'/'+r.aSize.toLocaleString()+' vs '+r.bOrders.toLocaleString()+'/'+r.bSize.toLocaleString()+'</div></td><td>'+pct(r.aCR)+' / '+pct(r.bCR)+'</td><td>'+pp(r.lift)+'</td><td>'+pct(r.relativeLift)+'</td><td>'+Math.round((1-r.alpha)*10000)/100+'%: ['+pp(r.ci[0])+', '+pp(r.ci[1])+']</td><td>'+formatP(r)+'</td><td>'+(r.sig===null?'Descriptive only — sparse cells':r.sig?'Reject equality':'Do not reject equality')+'<div class="hint">'+esc(direction[r.alternative])+' · α '+r.alpha+(r.z==null?'':' · z '+r.z.toFixed(3))+'</div></td><td class="no-print"><button class="remove-btn" data-id="'+r.id+'">Remove</button></td></tr>').join('');
+ $('bodyRows').querySelectorAll('button[data-id]').forEach(btn=>btn.addEventListener('click',()=>{const idx=results.findIndex(r=>r.id===Number(btn.dataset.id));if(idx>=0){results.splice(idx,1);renderResults();$('compareStatus').textContent='Result removed.';}}));
+}
+$('comparison').addEventListener('submit',e=>{e.preventDefault();try{
+ const name=$('testName').value.trim().slice(0,120)||'Experiment '+nextId;
+ const r=compareProportions({aSize:read('aSize'),aOrders:read('aOrders'),bSize:read('bSize'),bOrders:read('bOrders'),alpha:read('comparisonAlpha'),alternative:$('comparisonAlternative').value});
+ if(results.length>=100)throw Error('Maximum 100 results per session.');
+ results.push({id:nextId++,name,...r});renderResults();
+ $('compareStatus').textContent=r.reason||'Result added. Review the interval, assumptions and test decision.';
+ }catch(err){$('compareStatus').textContent=err.message;}});
+function invalidatePlan(){plan=null;$('planResult').hidden=true;$('plannerError').textContent='Inputs changed; calculate again.';}
+$('planner').addEventListener('input',invalidatePlan);
+$('planner').addEventListener('change',invalidatePlan);
+$('planner').addEventListener('submit',e=>{e.preventDefault();invalidatePlan();try{
+ plan=planSample({aRate:read('baseline')/100,bRate:read('target')/100,variantShare:read('split')/100,dailyTraffic:read('traffic'),alpha:read('alpha'),power:read('power')/100,alternative:$('planAlternative').value});
+ $('planMetrics').replaceChildren();
+ for(const [label,value] of [['Total participants',plan.total.toLocaleString()],['Control',plan.aSize.toLocaleString()],['Variant',plan.bSize.toLocaleString()],['Estimated days',plan.durationDays.toLocaleString()],['Modeled power',pct(plan.achievedPower)],['Relative MDE',pct(plan.relativeEffect)]]){
+  const dl=document.createElement('dl'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;dl.append(dt,dd);$('planMetrics').append(dl);
+ }
+ $('planExplanation').textContent=pct(plan.aRate)+' → '+pct(plan.bRate)+' ('+pp(plan.absoluteEffect)+'); '+pct(plan.variantShare)+' to variant, '+plan.dailyTraffic.toLocaleString()+' eligible/day, α '+plan.alpha+', target power '+pct(plan.power)+', '+direction[plan.alternative]+'. Approximate fixed-horizon design; not a stopping rule.';
+ $('plannerError').textContent='';$('planResult').hidden=false;
+ }catch(err){$('plannerError').textContent=err.message;}});
+function save(name,content,mime){const url=URL.createObjectURL(new Blob([content],{type:mime})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+$('exportJson').addEventListener('click',()=>save('statsharrier-results.json',JSON.stringify({schema:'harrier-stats-results/2',assumption:'fixed-horizon-independent-binary',results},null,2),'application/json'));
+$('exportCsv').addEventListener('click',()=>save('statsharrier-results.csv',resultsCsv(results),'text/csv;charset=utf-8'));
+$('exportPlan').addEventListener('click',()=>{if(plan)save('statsharrier-plan.json',JSON.stringify({schema:'harrier-stats-plan/1',...plan},null,2),'application/json');});
+function show(planner){$('plannerSection').hidden=!planner;$('quickSection').hidden=planner;for(const [id,active] of [['tabQuick',!planner],['tabPlanner',planner]]){$(id).setAttribute('aria-pressed',String(active));$(id).classList.toggle('active',active);}}
+$('tabQuick').addEventListener('click',()=>show(false));$('tabPlanner').addEventListener('click',()=>show(true));$('printBtn').addEventListener('click',()=>window.print());

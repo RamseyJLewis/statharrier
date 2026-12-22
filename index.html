@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>StatsHarrier | Harrier CX</title>
 <style>
   :root {
@@ -12,7 +13,7 @@
     --text-success: #91e5c1; --text-danger: #ffb0b6;
     --border: #1d2d4f; --border-strong: #2b416b;
     --bg-accent: #172b51; --bg-success: #143c35;
-    --signal: #5b8cff; --signal-fill: #3d6bf0; --radius: 4px;
+    --signal: #5b8cff; --signal-fill: #315edc; --radius: 4px;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   * { box-sizing: border-box; }
@@ -34,7 +35,7 @@
   h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 400; letter-spacing: -.035em; margin: 8px 0 4px; }
   .subtitle { font-size: 14px; color: var(--text-secondary); margin: 0 0 1.5rem; }
   label { font-size: 13px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
-  input[type="text"], input[type="number"] {
+  input[type="text"], input[type="number"], select {
     width: 100%; height: 36px; border-radius: var(--radius);
     border: 0.5px solid var(--border-strong); padding: 0 10px;
     font-size: 14px; background: var(--surface-0); color: var(--text-primary);
@@ -71,12 +72,12 @@
     font-family: var(--font-mono); font-size: 12.5px; line-height: 1.8; white-space: pre-wrap;
   }
   .math-toggle-btn { height: 28px; padding: 0 8px; font-size: 12px; }
-  #plannerSection { display: none; }
+  [hidden] { display: none !important; }
   .remove-btn { border: none; height: auto; background: none; color: var(--text-muted); cursor: pointer; font-size: 14px; }
 
   .brand { font: 600 12px/1.5 var(--font-mono); letter-spacing: .1em; color: #7fa6ff; }
   .brand span { color: var(--text-muted); font-weight: 400; }
-  .tablewrap table { min-width: 640px; }
+  .tablewrap table { min-width: 1040px; }
   td, th { font-variant-numeric: tabular-nums; }
   #plannerError { color: var(--text-danger); margin: 0 0 12px; }
   @media (max-width: 620px) {
@@ -97,391 +98,52 @@
     #quickSection, #plannerSection { display: block !important; }
     #plannerSection { margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #ccc; }
   }
+
+  .button-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:1rem}.button-row button{padding:0 14px}
+  .error{color:var(--text-danger);font-size:14px}.result-summary{padding:1rem;border:1px solid var(--border);background:var(--surface-1);margin-top:1rem;overflow-wrap:anywhere}
+  .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px}.metric-grid dl{margin:0}.metric-grid dt{font-size:12px;color:var(--text-muted)}.metric-grid dd{margin:4px 0 0;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+  .details-note{font-size:13px;color:var(--text-secondary)}.details-note summary{cursor:pointer;color:var(--text-primary)}
+  .tablewrap:focus-visible{outline:2px solid var(--signal)} input,select{min-width:0} .name{max-width:180px;overflow-wrap:anywhere}
+  @media print{[hidden] {display:none !important}.tablewrap table{min-width:0}.result-summary{break-inside:avoid}}
 </style>
 </head>
-<body>
-<div id="page">
-  <div class="brand">HARRIER CX <span> / EXPERIMENTATION</span></div>
-  <h1>StatsHarrier</h1>
-  <p class="subtitle">Compare two conversion rates and explore expected test duration. Exploratory normal approximations, not a power analysis.</p>
-
-  <div class="toolbar no-print">
-    <button id="tabQuick" class="active" aria-pressed="true">Quick calculator</button>
-    <button id="tabPlanner" aria-pressed="false">Duration planner</button>
-    <button id="printBtn" class="print-btn">Print / save as PDF</button>
-  </div>
-
-  <div id="quickSection">
-    <div class="field no-print">
-      <label for="testName">Test name (optional)</label>
-      <input type="text" maxlength="120" id="testName" placeholder="e.g. Checkout CTA comparison" />
-    </div>
-    <div class="grid2 no-print">
-      <div class="card" style="margin-bottom:0;">
-        <p class="title">Control (A)</p>
-        <div class="field">
-          <label for="aSize">Audience size</label>
-          <input type="number" id="aSize" placeholder="150000" />
-        </div>
-        <div class="field">
-          <label for="aOrders">Orders</label>
-          <input type="number" id="aOrders" placeholder="1200" />
-        </div>
-      </div>
-      <div class="card" style="margin-bottom:0;">
-        <p class="title">Test (B)</p>
-        <div class="field">
-          <label for="bSize">Audience size</label>
-          <input type="number" id="bSize" placeholder="150000" />
-        </div>
-        <div class="field">
-          <label for="bOrders">Orders</label>
-          <input type="number" id="bOrders" placeholder="1260" />
-        </div>
-      </div>
-    </div>
-    <button id="addBtn" class="no-print" style="width:100%;">+ Add to results</button>
-    <div id="resultsWrap" style="display:none;">
-      <div class="tablewrap">
-        <table id="resultsTable">
-          <thead>
-            <tr>
-              <th style="width:26%;">Test</th>
-              <th style="width:11%;">A conv.</th>
-              <th style="width:11%;">B conv.</th>
-              <th style="width:11%;">Abs. lift</th>
-              <th style="width:11%;">Z-score</th>
-              <th style="width:11%;">P-value</th>
-              <th style="width:8%;">Sig?</th>
-              <th style="width:7%;" class="no-print"></th>
-              <th style="width:4%;" class="no-print"></th>
-            </tr>
-          </thead>
-          <tbody id="bodyRows"></tbody>
-        </table>
-      </div>
-    </div>
-    <p class="empty-hint" id="emptyHint">Results you add will appear here.</p>
-  </div>
-
-  <div id="plannerSection">
-    <p id="plannerError" role="status" class="hint" hidden></p>
-    <p class="desc">Explore when an assumed effect crosses a nominal significance threshold under constant traffic. This is not a power calculation or a stopping rule.</p>
-
-    <div class="card">
-      <p class="title">Baseline (annual)</p>
-      <div class="grid2" style="margin-bottom:0;">
-        <div>
-          <label for="fySize">FY audience sent</label>
-          <input type="number" id="fySize" placeholder="342141" />
-        </div>
-        <div>
-          <label for="fyOrders">FY orders</label>
-          <input type="number" id="fyOrders" placeholder="2265" />
-        </div>
-      </div>
-      <p class="hint">Baseline conversion rate: <strong id="baselineCR">—</strong></p>
-    </div>
-
-    <div class="card">
-      <p class="title">Test assumptions</p>
-      <div class="grid2" style="margin-bottom:0;">
-        <div class="field">
-          <label for="split">Test split (% to variant)</label>
-          <input type="number" id="split" value="50" min="1" max="99" />
-        </div>
-        <div class="field">
-          <label for="alpha">Significance threshold (alpha)</label>
-          <input type="number" id="alpha" value="0.05" step="0.01" />
-        </div>
-      </div>
-      <label for="hypCR">Hypothesized conversion rate (decimal, e.g. 0.075 = 7.5%)</label>
-      <input type="number" id="hypCR" placeholder="0.0075" step="0.0001" />
-      <p class="hint">Implied relative lift: <strong id="impliedLift">—</strong></p>
-    </div>
-
-    <div class="field no-print">
-      <label for="maxMonths">Sweep up to how many months?</label>
-      <input type="number" id="maxMonths" value="12" min="1" max="24" />
-    </div>
-
-    <div class="summary" id="plannerSummary">
-      <p id="plannerSummaryText"></p>
-    </div>
-
-    <button id="plannerMathToggle" class="no-print" style="width:100%; margin-bottom:1rem; display:none;">Show me the math</button>
-    <div id="plannerMathBox" class="math-box" style="display:none;"></div>
-
-    <div class="tablewrap">
-      <table id="plannerTable">
-        <thead>
-          <tr>
-            <th style="width:12%;">Months</th>
-            <th style="width:22%;">Audience (ea. arm)</th>
-            <th style="width:16%;">Z-score</th>
-            <th style="width:16%;">P-value</th>
-            <th style="width:34%;">Significant?</th>
-          </tr>
-        </thead>
-        <tbody id="plannerRows"></tbody>
-      </table>
-    </div>
-  </div>
+<body><main id="page">
+<div class="brand">HARRIER CX <span> / EXPERIMENTATION</span></div>
+<h1>StatsHarrier</h1>
+<p class="subtitle">Compare binary conversion rates and plan a fixed-horizon experiment. Reference-tested preview; not a sequential or multiple-comparison method.</p>
+<div class="toolbar no-print" aria-label="Calculator views">
+<button id="tabQuick" class="active" aria-pressed="true">Compare results</button><button id="tabPlanner" aria-pressed="false">Power &amp; sample size</button><button id="printBtn" class="print-btn">Print / save PDF</button>
 </div>
-
-<script>
-const results = [];
-let plannerMathVisible = false;
-let plannerLastMath = '';
-
-function normSDist(x) {
-  const t = 1 / (1 + 0.2316419 * Math.abs(x));
-  const d = 0.3989423 * Math.exp(-x * x / 2);
-  let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-  if (x > 0) prob = 1 - prob;
-  return prob;
-}
-function escapeHtml(value) { return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
-function validCounts(n, k) { return Number.isSafeInteger(n) && n > 0 && Number.isSafeInteger(k) && k >= 0 && k <= n; }
-function fmtPct(v) { return (v * 100).toFixed(2) + '%'; }
-function fmtNum(v, d) { return v.toLocaleString(undefined, { maximumFractionDigits: d === undefined ? 0 : d }); }
-
-function buildQuickMath(r) {
-  return 'Conversion rate A = ' + fmtNum(r.aOrders) + ' / ' + fmtNum(r.aSize) + ' = ' + fmtPct(r.aCR) + '\n' +
-    'Conversion rate B = ' + fmtNum(r.bOrders) + ' / ' + fmtNum(r.bSize) + ' = ' + fmtPct(r.bCR) + '\n' +
-    'Lift = ' + fmtPct(r.bCR) + ' - ' + fmtPct(r.aCR) + ' = ' + (r.lift >= 0 ? '+' : '') + fmtPct(r.lift) + '\n' +
-    'Standard error = sqrt( A(1-A)/nA + B(1-B)/nB )\n' +
-    '             = sqrt( ' + r.aCR.toFixed(4) + '*(1-' + r.aCR.toFixed(4) + ')/' + fmtNum(r.aSize) + ' + ' + r.bCR.toFixed(4) + '*(1-' + r.bCR.toFixed(4) + ')/' + fmtNum(r.bSize) + ' )\n' +
-    '             = ' + r.se.toFixed(6) + '\n' +
-    'Z-score = lift / SE = ' + r.lift.toFixed(4) + ' / ' + r.se.toFixed(6) + ' = ' + r.z.toFixed(3) + '\n' +
-    'P-value = 2 * (1 - NORM.S.DIST(|Z|)) = ' + r.p.toFixed(4) + '\n' +
-    'Significant at 0.05? ' + (r.sig ? 'Yes' : 'No') + ' (p ' + (r.sig ? '<' : '≥') + ' 0.05)';
-}
-
-function renderQuick() {
-  const wrap = document.getElementById('resultsWrap');
-  const hint = document.getElementById('emptyHint');
-  const bodyRows = document.getElementById('bodyRows');
-  if (results.length === 0) {
-    wrap.style.display = 'none';
-    hint.style.display = 'block';
-    return;
-  }
-  wrap.style.display = 'block';
-  hint.style.display = 'none';
-
-  let html = '';
-  results.forEach((r, i) => {
-    const sigColor = r.sig ? 'var(--text-success)' : 'var(--text-muted)';
-    const liftColor = r.lift > 0 ? 'var(--text-success)' : (r.lift < 0 ? 'var(--text-danger)' : 'var(--text-primary)');
-    html += '<tr>' +
-      '<td class="name">'  + escapeHtml(r.name) + '</td>' +
-      '<td>' + fmtPct(r.aCR) + '</td>' +
-      '<td>' + fmtPct(r.bCR) + '</td>' +
-      '<td style="color:' + liftColor + ';">' + (r.lift >= 0 ? '+' : '') + fmtPct(r.lift) + '</td>' +
-      '<td>' + r.z.toFixed(2) + '</td>' +
-      '<td>' + r.p.toFixed(4) + '</td>' +
-      '<td style="color:' + sigColor + '; font-weight:600;">' + (r.sig ? 'Yes' : 'No') + '</td>' +
-      '<td class="no-print"><button class="math-toggle math-toggle-btn" data-index="' + i + '">Math</button></td>' +
-      '<td class="no-print"><button class="remove-btn" data-index="' + i + '" title="Remove">&times;</button></td>' +
-      '</tr>';
-    if (r.showMath) {
-      html += '<tr><td colspan="9" style="padding:0 6px 12px;"><div class="math-box" style="margin-bottom:0;">' + buildQuickMath(r) + '</div></td></tr>';
-    }
-  });
-  bodyRows.innerHTML = html;
-
-  bodyRows.querySelectorAll('.math-toggle').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const idx = parseInt(btn.getAttribute('data-index'), 10);
-      results[idx].showMath = !results[idx].showMath;
-      renderQuick();
-    });
-  });
-  bodyRows.querySelectorAll('.remove-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      results.splice(parseInt(btn.getAttribute('data-index'), 10), 1);
-      renderQuick();
-    });
-  });
-}
-
-document.getElementById('addBtn').addEventListener('click', () => {
-  const aSize = parseFloat(document.getElementById('aSize').value);
-  const aOrders = parseFloat(document.getElementById('aOrders').value);
-  const bSize = parseFloat(document.getElementById('bSize').value);
-  const bOrders = parseFloat(document.getElementById('bOrders').value);
-  const name = document.getElementById('testName').value.trim() || ('Test ' + (results.length + 1));
-  if (!validCounts(aSize, aOrders) || !validCounts(bSize, bOrders)) {
-    alert('Enter positive whole-number audience sizes and orders between zero and the audience size.');
-    return;
-  }
-  const aCR = aOrders / aSize;
-  const bCR = bOrders / bSize;
-  const lift = bCR - aCR;
-  const se = Math.sqrt((aCR * (1 - aCR)) / aSize + (bCR * (1 - bCR)) / bSize);
-  if (se === 0) { alert('No usable variance for this normal approximation. Use an appropriate exact test.'); return; }
-  if (Math.min(aOrders, aSize - aOrders, bOrders, bSize - bOrders) < 5) { alert('Sparse outcomes: the normal approximation may be unreliable. Use an appropriate exact test.'); return; }
-  const z = lift / se;
-  const p = Math.max(0, Math.min(1, 2 * (1 - normSDist(Math.abs(z)))));
-  const sig = p < 0.05;
-  results.push({ name, aSize, aOrders, bSize, bOrders, aCR, bCR, lift, se, z, p, sig, showMath: false });
-  renderQuick();
-  document.getElementById('testName').value = '';
-  document.getElementById('aSize').value = '';
-  document.getElementById('aOrders').value = '';
-  document.getElementById('bSize').value = '';
-  document.getElementById('bOrders').value = '';
-  document.getElementById('testName').focus();
-});
-document.getElementById('testName').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('addBtn').click(); });
-document.getElementById('bOrders').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('addBtn').click(); });
-
-function recalcPlanner() {
-  const fySize = parseFloat(document.getElementById('fySize').value);
-  const fyOrders = parseFloat(document.getElementById('fyOrders').value);
-  const splitPct = parseFloat(document.getElementById('split').value);
-  const alpha = parseFloat(document.getElementById('alpha').value);
-  const hypCR = parseFloat(document.getElementById('hypCR').value);
-  const maxMonths = Number(document.getElementById('maxMonths').value);
-
-  const baselineCREl = document.getElementById('baselineCR');
-  const impliedLiftEl = document.getElementById('impliedLift');
-  const rows = document.getElementById('plannerRows');
-  const summaryWrap = document.getElementById('plannerSummary');
-  const summaryText = document.getElementById('plannerSummaryText');
-  const mathToggle = document.getElementById('plannerMathToggle');
-  const mathBox = document.getElementById('plannerMathBox');
-
-  const error = document.getElementById('plannerError');
-  error.hidden = true;
-  if (!validCounts(fySize, fyOrders) || fyOrders === 0 || fyOrders === fySize) {
-    error.textContent = 'Enter whole-number audience and conversion counts with a baseline strictly between 0% and 100%.';
-    error.hidden = false;
-    baselineCREl.textContent = '—';
-    impliedLiftEl.textContent = '—';
-    rows.innerHTML = '';
-    summaryWrap.style.display = 'none';
-    mathToggle.style.display = 'none';
-    mathBox.style.display = 'none';
-    return;
-  }
-
-  const baseCR = fyOrders / fySize;
-  baselineCREl.textContent = fmtPct(baseCR);
-
-  if (!(hypCR > 0 && hypCR < 1) || !(splitPct >= 1 && splitPct <= 99) || !(alpha > 0 && alpha < 1) || !Number.isSafeInteger(maxMonths) || maxMonths < 1 || maxMonths > 24) {
-    error.textContent = 'Enter a rate between 0 and 1, split from 1–99, alpha between 0 and 1, and 1–24 whole months.';
-    error.hidden = false;
-    impliedLiftEl.textContent = '—';
-    rows.innerHTML = '';
-    summaryWrap.style.display = 'none';
-    mathToggle.style.display = 'none';
-    mathBox.style.display = 'none';
-    return;
-  }
-
-  const relLift = (hypCR - baseCR) / baseCR;
-  impliedLiftEl.textContent = (relLift >= 0 ? '+' : '') + fmtPct(relLift);
-
-  const splitFrac = splitPct / 100;
-  let firstSigMonth = null;
-  let rowsHtml = '';
-  let firstSigData = null;
-  let lastMonthData = null;
-
-  for (let m = 1; m <= maxMonths; m++) {
-    const audience = fySize * (m / 12);
-    const n1 = audience * (1 - splitFrac);
-    const n2 = audience * splitFrac;
-    const p1 = baseCR;
-    const p2 = hypCR;
-    const se = Math.sqrt((p1 * (1 - p1)) / n1 + (p2 * (1 - p2)) / n2);
-    const z = se === 0 ? 0 : (p2 - p1) / se;
-    const p = Math.max(0, Math.min(1, 2 * (1 - normSDist(Math.abs(z)))));
-    const sig = p < alpha;
-    const monthData = { m, n1, n2, p1, p2, se, z, p, sig };
-    lastMonthData = monthData;
-    if (sig && firstSigMonth === null) { firstSigMonth = m; firstSigData = monthData; }
-
-    const highlight = (m === firstSigMonth);
-    const rowBg = highlight ? 'background: var(--bg-success);' : '';
-    const sigColor = sig ? 'var(--text-success)' : 'var(--text-muted)';
-
-    rowsHtml += '<tr style="' + rowBg + '">' +
-      '<td>' + m + '</td>' +
-      '<td>' + Math.round(n1).toLocaleString() + ' / ' + Math.round(n2).toLocaleString() + '</td>' +
-      '<td>' + z.toFixed(2) + '</td>' +
-      '<td>' + p.toFixed(4) + '</td>' +
-      '<td style="color:' + sigColor + '; font-weight:600;">' + (sig ? 'Yes' : 'No') + (highlight ? ' — first month reached' : '') + '</td>' +
-      '</tr>';
-  }
-  rows.innerHTML = rowsHtml;
-
-  const mathData = firstSigData || lastMonthData;
-  const mathLabel = firstSigData ? ('month ' + firstSigData.m + ' (first month significance is reached)') : ('month ' + lastMonthData.m + ' (last month in the sweep — not yet significant)');
-  plannerLastMath =
-    'Baseline conversion rate = ' + fmtNum(fyOrders) + ' / ' + fmtNum(fySize) + ' = ' + fmtPct(baseCR) + '\n' +
-    'Hypothesized test conversion rate = ' + fmtPct(hypCR) + ' (entered directly)\n' +
-    'Relative lift = (' + fmtPct(hypCR) + ' - ' + fmtPct(baseCR) + ') / ' + fmtPct(baseCR) + ' = ' + (relLift >= 0 ? '+' : '') + fmtPct(relLift) + '\n\n' +
-    'Math shown for ' + mathLabel + ':\n' +
-    'Audience at ' + mathData.m + ' month' + (mathData.m > 1 ? 's' : '') + ' = ' + fmtNum(fySize) + ' * (' + mathData.m + '/12) = ' + fmtNum(mathData.n1 + mathData.n2) + '\n' +
-    'Control audience = total * (1 - ' + splitFrac.toFixed(2) + ') = ' + fmtNum(mathData.n1) + '\n' +
-    'Variant audience = total * ' + splitFrac.toFixed(2) + ' = ' + fmtNum(mathData.n2) + '\n' +
-    'Standard error = sqrt( p1(1-p1)/n1 + p2(1-p2)/n2 )\n' +
-    '             = sqrt( ' + mathData.p1.toFixed(4) + '*(1-' + mathData.p1.toFixed(4) + ')/' + fmtNum(mathData.n1) + ' + ' + mathData.p2.toFixed(4) + '*(1-' + mathData.p2.toFixed(4) + ')/' + fmtNum(mathData.n2) + ' )\n' +
-    '             = ' + mathData.se.toFixed(6) + '\n' +
-    'Z-score = (p2 - p1) / SE = (' + mathData.p2.toFixed(4) + ' - ' + mathData.p1.toFixed(4) + ') / ' + mathData.se.toFixed(6) + ' = ' + mathData.z.toFixed(3) + '\n' +
-    'P-value = 2 * (1 - NORM.S.DIST(|Z|)) = ' + mathData.p.toFixed(4) + '\n' +
-    'Significant at alpha ' + alpha + '? ' + (mathData.sig ? 'Yes' : 'No');
-
-  mathToggle.style.display = 'block';
-  if (plannerMathVisible) {
-    mathBox.style.display = 'block';
-    mathBox.textContent = plannerLastMath;
-  }
-
-  if (firstSigMonth !== null) {
-    summaryWrap.style.display = 'block';
-    summaryText.innerHTML = 'At a ' + splitPct + '/' + (100 - splitPct) + ' split with a ' + fmtPct(relLift) + ' hypothesized lift, the modeled effect crosses the nominal threshold in <strong>' + firstSigMonth + ' month' + (firstSigMonth > 1 ? 's' : '') + '</strong>.';
-  } else {
-    summaryWrap.style.display = 'block';
-    summaryText.innerHTML = 'The modeled effect does not cross the nominal threshold within ' + maxMonths + ' months at this split. Review your traffic, allocation and effect assumptions. This is an exploratory estimate, not a power-based recommendation.';
-  }
-}
-
-document.getElementById('plannerMathToggle').addEventListener('click', () => {
-  plannerMathVisible = !plannerMathVisible;
-  const mathBox = document.getElementById('plannerMathBox');
-  document.getElementById('plannerMathToggle').textContent = plannerMathVisible ? 'Hide the math' : 'Show me the math';
-  mathBox.style.display = plannerMathVisible ? 'block' : 'none';
-  if (plannerMathVisible) mathBox.textContent = plannerLastMath;
-});
-
-['fySize','fyOrders','split','alpha','hypCR','maxMonths'].forEach(id => {
-  document.getElementById(id).addEventListener('input', recalcPlanner);
-});
-
-document.getElementById('tabQuick').addEventListener('click', () => {
-  document.getElementById('quickSection').style.display = 'block';
-  document.getElementById('plannerSection').style.display = 'none';
-  document.getElementById('tabQuick').classList.add('active');
-  document.getElementById('tabPlanner').classList.remove('active');
-  document.getElementById('tabQuick').setAttribute('aria-pressed','true');
-  document.getElementById('tabPlanner').setAttribute('aria-pressed','false');
-});
-document.getElementById('tabPlanner').addEventListener('click', () => {
-  document.getElementById('quickSection').style.display = 'none';
-  document.getElementById('plannerSection').style.display = 'block';
-  document.getElementById('tabPlanner').classList.add('active');
-  document.getElementById('tabQuick').classList.remove('active');
-  document.getElementById('tabPlanner').setAttribute('aria-pressed','true');
-  document.getElementById('tabQuick').setAttribute('aria-pressed','false');
-  recalcPlanner();
-});
-document.getElementById('printBtn').addEventListener('click', () => {
-  window.print();
-});
-</script>
-</body>
-</html>
+<section id="quickSection" aria-labelledby="quickTitle">
+<h2 id="quickTitle">Experiment results</h2>
+<p class="desc">Enter independent participants and unique converters, not repeat orders. Choose the alternative and alpha before the experiment. The interval is two-sided even when the test is directional.</p>
+<form id="comparison" class="no-print">
+<div class="field"><label for="testName">Test name (optional)</label><input type="text" id="testName" maxlength="120" placeholder="e.g. Checkout CTA comparison"></div>
+<div class="grid2">
+<div class="card"><p class="title">Control (A)</p><div class="field"><label for="aSize">Participants</label><input required type="number" min="1" max="1000000000" step="1" id="aSize"></div><div class="field"><label for="aOrders">Converters</label><input required type="number" min="0" step="1" id="aOrders"></div></div>
+<div class="card"><p class="title">Variant (B)</p><div class="field"><label for="bSize">Participants</label><input required type="number" min="1" max="1000000000" step="1" id="bSize"></div><div class="field"><label for="bOrders">Converters</label><input required type="number" min="0" step="1" id="bOrders"></div></div>
+</div>
+<div class="grid2"><div><label for="comparisonAlpha">Alpha</label><input type="number" required id="comparisonAlpha" value="0.05" min="0.0001" max="0.2" step="any"></div><div><label for="comparisonAlternative">Pre-specified alternative</label><select id="comparisonAlternative"><option value="two-sided">Two-sided: A ≠ B</option><option value="greater">One-sided: B &gt; A</option><option value="less">One-sided: B &lt; A</option></select></div></div>
+<button id="addBtn" style="width:100%" type="submit">Add experiment result</button>
+<p class="error" id="compareStatus" role="status"></p>
+</form>
+<p id="emptyHint" class="hint">Results appear here after you add an experiment.</p>
+<div id="resultsWrap" hidden>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Experiment results table"><table id="resultsTable"><thead><tr><th scope="col">Experiment</th><th scope="col">A / B rate</th><th scope="col">Absolute lift (pp)</th><th scope="col">Relative lift</th><th scope="col">Two-sided CI (pp)</th><th scope="col">p-value</th><th scope="col">Test decision</th><th scope="col" class="no-print">Action</th></tr></thead><tbody id="bodyRows"></tbody></table></div>
+<div class="button-row no-print"><button id="exportJson">Export JSON</button><button id="exportCsv">Export CSV</button></div>
+</div>
+<details class="details-note"><summary>Method and interpretation</summary><p>Two-proportion z-test with pooled null variance; Newcombe difference interval from Wilson score bounds. Sparse observed or null-expected cells: descriptive results and interval only; no normal p-value. A zero baseline makes relative lift undefined. The interval is two-sided and need not agree exactly with the separate z-test. No adjustment for peeking, multiplicity, clustering or sample ratio mismatch. Not rejecting the null does not prove equality.</p></details>
+</section>
+<section id="plannerSection" hidden aria-labelledby="planTitle">
+<h2 id="planTitle">Power &amp; sample size</h2><p class="desc">Plan an eligible participant count before launch. Rates are percentages, not decimals. Estimates assume constant eligible daily traffic, independent binary outcomes and fixed allocation.</p>
+<form id="planner" class="no-print"><div class="card">
+<div class="grid2"><div><label for="baseline">Baseline conversion (%)</label><input required id="baseline" type="number" min="0.000001" max="99.999999" step="any" value="10"></div><div><label for="target">Target conversion (%)</label><input required id="target" type="number" min="0.000001" max="99.999999" step="any" value="12"></div></div>
+<div class="grid2"><div><label for="split">Variant allocation (%)</label><input required id="split" type="number" min="5" max="95" step="any" value="50"></div><div><label for="traffic">Total eligible participants per day</label><input required id="traffic" type="number" min="1" max="1000000000" step="1" value="1000"></div></div>
+<div class="grid2"><div><label for="alpha">Alpha</label><input required id="alpha" type="number" min="0.0001" max="0.2" step="any" value="0.05"></div><div><label for="power">Target power (%)</label><input required id="power" type="number" min="50" max="99" step="any" value="80"></div></div>
+<label for="planAlternative">Pre-specified alternative</label><select id="planAlternative"><option value="two-sided">Two-sided: A ≠ B</option><option value="greater">One-sided: B &gt; A</option><option value="less">One-sided: B &lt; A</option></select>
+</div><button id="planBtn" style="width:100%" type="submit">Calculate sample size</button></form>
+<p id="plannerError" class="error" role="status"></p>
+<div id="planResult" class="result-summary" hidden aria-live="polite"><div id="planMetrics" class="metric-grid"></div><p id="planExplanation" class="hint"></p><button id="exportPlan" class="no-print">Export plan JSON</button></div>
+<details class="details-note"><summary>Planning method and limitations</summary><p>Normal approximation using pooled variance under the null and unpooled variance under the specified alternative, with conservative integer rounding and minimum expected cells. Estimated duration is time to satisfy both arms; it is not a stopping rule or a guarantee. Allow for full business cycles, ramp, exclusions, lost observations and pre-specified decision rules.</p></details>
+</section>
+</main><script type="module" src="./app.mjs"></script></body></html>

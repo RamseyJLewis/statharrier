@@ -1,11 +1,28 @@
 # StatsHarrier
 
-Part of **Harrier CX Systems** (working brand), previously `statsig-calc`.
+Part of **Harrier CX Systems** (working brand). Local-first comparison and planning for independent binary-conversion experiments. Reference-tested development preview; not production-approved.
 
-Browser-only A/B conversion comparison and exploratory duration modeling. This draft is not a validated statistical decision tool: the current normal approximation and modeled threshold sweep need independent reference validation and a separate power planner. Use synthetic or non-sensitive counts only. No account or network calls are needed.
+## Run locally
 
-- Open `index.html` locally to view the interface.
-- Run `node --test tests/smoke.test.mjs` for the first regression checks.
-- [Build roadmap](ROADMAP.md) · [Design and development instructions](AGENTS.md)
+Node 24; no runtime dependencies. Serve only the packaged preview:
+```sh
+node --test tests/*.test.mjs
+node scripts/build-preview.mjs
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist-preview
+```
+Open http://127.0.0.1:8000. No external network calls, account, telemetry or storage. Use only synthetic or non-sensitive counts. Remove the generated output before rebuilding if it exists (the builder refuses overwrite).
 
-Draft preview only; no deployment or production readiness claim.
+## Statistical method
+
+- **Observed results:** unique participants / converters for independent samples. The pooled two-proportion z-test of equal conversion rates uses a pre-specified two-sided or directional alternative and alpha; requires all observed and null-expected cells ≥ 5 (a conservative approximation screen). Sparse and zero-variance cases get descriptive rates and a Wilson-based difference interval, but no p-value or rejection decision. Undefined relative lift stays null.
+- **Uncertainty:** two-sided Newcombe–Wilson difference interval at 1−alpha. Absolute lift is percentage points, relative lift is relative to control. The interval and normal test are different approximations and can disagree near thresholds. A small p-value is not a probability that the variant wins; not rejecting equality is not evidence of equivalence.
+- **Planning:** normal approximation with pooled variance under the null, unpooled variance under the effect, a conservative dominant-tail sample-size formula, minimum expected cells and integer arm counts. Calculated power checks both tails when applicable; actual power will vary. Estimated days use both arm requirements and the planned traffic split, rounded up. The duration is not a stopping rule.
+- **Assumptions:** independent randomized participants and binary outcomes, fixed horizon, stable measurement/traffic, no early stopping, clustering, sample-ratio-mismatch diagnosis, multiplicity, sequential testing, continuous outcomes or equivalence testing. Specify alpha and direction before seeing results. Do not use orders when one participant can convert repeatedly.
+
+Reference values were generated with SciPy 1.17.0 using Pearson chi-square without continuity correction (equivalent to squared pooled z for 2×2 tables), normal survival functions, SciPy Wilson intervals and an independently evaluated planning formula. The checked-in reference fixtures cover unequal arms, sparse/zero/all counts, very small tails, directional alternatives and unequal allocation; Python is not required for CI.
+
+References: [two-proportion z-test](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.proportions_ztest.html), [Newcombe difference interval](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.confint_proportions_2indep.html), [normal-approximate power](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.power_proportions_2indep.html), [SciPy normal tails](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html).
+
+Export observed results as local CSV or JSON, and plans as local JSON. CSV strings are quoted with formula-prefix guards. Print the selected view. Real-browser mobile/keyboard/screen-reader/print testing and independent practitioner review still required before release.
+
+[Build roadmap](ROADMAP.md) · [Deployment contract](DEPLOYMENT.md) · [Design and development instructions](AGENTS.md)
