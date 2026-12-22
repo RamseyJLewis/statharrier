@@ -1,0 +1,16 @@
+# StatsHarrier — build roadmap
+
+## Current state
+Original browser-only calculator (`index.html`) handles two-group conversion comparisons and a modeled duration sweep. The first Harrier CX draft rebrands/restyles it, escapes test names, rejects impossible/noninteger/sparse counts, prevents zero-variance normal results, validates planner inputs, and labels the existing sweep as exploratory rather than a power calculation. No original statistics method has been independently validated. Existing p-value method is an unpooled normal approximation; evaluate/document it before release.
+
+## Next sprint (highest priority)
+1. Extract pure statistical functions into a tested module; independently cross-check reference results with a reputable statistics implementation (including unequal n, very small and large tails, zero/all events, invalid input). Review pooled vs unpooled hypothesis tests; use a justified method and explicit fixed-horizon assumptions. Do not invent a p value when the method is unsupported.
+2. Add absolute percentage-point and relative lift with explicit zero-baseline handling, confidence intervals and clear uncertainty; document assumptions of independent binary outcomes, allocation, repeated looks and multiple comparisons. Separate descriptive results from inference.
+3. Replace the exploratory nominal-threshold sweep with a named, validated sample-size/power planner: baseline, minimum detectable effect, allocation, alpha, power, traffic and duration; distinguish directional/two-sided choices and planned vs observed outcomes. Keep the old exploratory view explicitly labeled or remove it after migration.
+4. Add CSV/JSON export and print-ready report with methodology, inputs and units. No accounts, analytics or backend necessary for the free local tool. Keep exports local and escape spreadsheet formula cells if CSV is supported.
+5. Complete mobile/desktop keyboard and reader checks, print contrast, accessible error messages and local screenshot review. No public release before reference-test and UI evidence.
+
+## Acceptance
+- Reference fixtures and negative cases run under Node; UI tests cover valid data, invalid input, output, keyboard, responsive and print. No external calls or storage by default.
+- README explains method/assumptions and limitations; setup is minimal. No customer or employer data, no deployment or spend.
+- First draft local results: four Node smoke cases passed; real browser attempt blocked at launch because the installed Chromium wrapper points to a missing binary. Browser/layout, statistics accuracy and accessibility are not accepted yet.
