@@ -105,6 +105,7 @@
   .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px}.metric-grid dl{margin:0}.metric-grid dt{font-size:12px;color:var(--text-muted)}.metric-grid dd{margin:4px 0 0;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
   .details-note{font-size:13px;color:var(--text-secondary)}.details-note summary{cursor:pointer;color:var(--text-primary)}
   .tablewrap:focus-visible{outline:2px solid var(--signal)} input,select{min-width:0} .name{max-width:180px;overflow-wrap:anywhere}
+  .allocation-warning{font-weight:600;color:var(--text-danger)}
   @media print{[hidden] {display:none !important}.tablewrap{overflow:visible}.tablewrap table{min-width:0}.result-summary{break-inside:avoid}.details-note::details-content{content-visibility:visible!important;display:block;height:auto;} .details-note:not([open])>p{display:block}}
 </style>
 </head>
@@ -125,6 +126,7 @@
 <div class="card"><p class="title">Variant (B)</p><div class="field"><label for="bSize">Participants</label><input required type="number" min="1" max="1000000000" step="1" id="bSize"></div><div class="field"><label for="bOrders">Converters</label><input required type="number" min="0" step="1" id="bOrders"></div></div>
 </div>
 <div class="grid2"><div><label for="comparisonAlpha">Alpha</label><input type="number" required id="comparisonAlpha" value="0.05" min="0.0001" max="0.2" step="any"></div><div><label for="comparisonAlternative">Pre-specified alternative</label><select id="comparisonAlternative"><option value="two-sided">Two-sided: A ≠ B</option><option value="greater">One-sided: B &gt; A</option><option value="less">One-sided: B &lt; A</option></select></div></div>
+<div class="field"><label for="comparisonSplit">Planned variant allocation (%) — optional</label><input type="number" id="comparisonSplit" min="5" max="95" step="any" aria-describedby="allocationHint" placeholder="e.g. 50"><p id="allocationHint" class="hint">Enter the pre-specified split only for a fixed-allocation experiment. A mismatch at α = 0.01 is a diagnostic, not a conversion effect.</p></div>
 <button id="addBtn" style="width:100%" type="submit">Add experiment result</button>
 <p class="error" id="compareStatus" role="status"></p>
 </form>
@@ -133,7 +135,7 @@
 <div class="tablewrap" tabindex="0" role="region" aria-label="Experiment results table"><table id="resultsTable"><thead><tr><th scope="col">Experiment</th><th scope="col">A / B rate</th><th scope="col">Absolute lift (pp)</th><th scope="col">Relative lift</th><th scope="col">Two-sided CI (pp)</th><th scope="col">p-value</th><th scope="col">Test decision</th><th scope="col" class="no-print">Action</th></tr></thead><tbody id="bodyRows"></tbody></table></div>
 <div class="button-row no-print"><button id="exportJson">Export JSON</button><button id="exportCsv">Export CSV</button></div>
 </div>
-<details class="details-note"><summary>Method and interpretation</summary><p>Two-proportion z-test with pooled null variance; Newcombe difference interval from Wilson score bounds. Sparse observed or null-expected cells: descriptive results and interval only; no normal p-value. A zero baseline makes relative lift undefined. The interval is two-sided and need not agree exactly with the separate z-test. No adjustment for peeking, multiplicity, clustering or sample ratio mismatch. Not rejecting the null does not prove equality.</p></details>
+<details class="details-note"><summary>Method and interpretation</summary><p>Two-proportion z-test with pooled null variance; Newcombe difference interval from Wilson score bounds. Sparse observed or null-expected cells: descriptive results and interval only; no normal p-value. A zero baseline makes relative lift undefined. The interval is two-sided and need not agree exactly with the separate z-test. No adjustment for peeking, multiplicity or clustering. Optional sample ratio mismatch (SRM) diagnostic uses Pearson chi-square with one degree of freedom and α = 0.01; expected assignment counts must be at least 5. Investigate flagged mismatches before interpreting outcomes. A non-flagged check does not establish valid randomization. Not rejecting the null does not prove equality.</p></details>
 </section>
 <section id="plannerSection" hidden aria-labelledby="planTitle">
 <h2 id="planTitle">Power &amp; sample size</h2><p class="desc">Plan an eligible participant count before launch. Rates are percentages, not decimals. Estimates assume constant eligible daily traffic, independent binary outcomes and fixed allocation.</p>

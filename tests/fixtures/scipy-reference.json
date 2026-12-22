@@ -269,5 +269,175 @@
       "power": 0.9001151639757954,
       "days": 42
     }
+  ],
+  "allocations": [
+    {
+      "input": {
+        "aSize": 500,
+        "bSize": 500,
+        "variantShare": 0.5
+      },
+      "expectedA": 500.0,
+      "expectedB": 500.0,
+      "chiSquare": 0.0,
+      "p": 1.0,
+      "status": "no-mismatch-detected"
+    },
+    {
+      "input": {
+        "aSize": 520,
+        "bSize": 480,
+        "variantShare": 0.5
+      },
+      "expectedA": 500.0,
+      "expectedB": 500.0,
+      "chiSquare": 1.6,
+      "p": 0.20590321073206466,
+      "status": "no-mismatch-detected"
+    },
+    {
+      "input": {
+        "aSize": 600,
+        "bSize": 400,
+        "variantShare": 0.5
+      },
+      "expectedA": 500.0,
+      "expectedB": 500.0,
+      "chiSquare": 40.0,
+      "p": 2.5396285894708634e-10,
+      "status": "mismatch"
+    },
+    {
+      "input": {
+        "aSize": 750,
+        "bSize": 250,
+        "variantShare": 0.25
+      },
+      "expectedA": 750.0,
+      "expectedB": 250.0,
+      "chiSquare": 0.0,
+      "p": 1.0,
+      "status": "no-mismatch-detected"
+    },
+    {
+      "input": {
+        "aSize": 700,
+        "bSize": 300,
+        "variantShare": 0.25
+      },
+      "expectedA": 750.0,
+      "expectedB": 250.0,
+      "chiSquare": 13.333333333333334,
+      "p": 0.0002607296328553165,
+      "status": "mismatch"
+    },
+    {
+      "input": {
+        "aSize": 3,
+        "bSize": 4,
+        "variantShare": 0.5
+      },
+      "expectedA": 3.5,
+      "expectedB": 3.5,
+      "chiSquare": null,
+      "p": null,
+      "status": "insufficient-expected-counts"
+    },
+    {
+      "input": {
+        "aSize": 5,
+        "bSize": 95,
+        "variantShare": 0.95
+      },
+      "expectedA": 5.0,
+      "expectedB": 95.0,
+      "chiSquare": 0.0,
+      "p": 1.0,
+      "status": "no-mismatch-detected"
+    },
+    {
+      "input": {
+        "aSize": 1,
+        "bSize": 999999999,
+        "variantShare": 0.5
+      },
+      "expectedA": 500000000.0,
+      "expectedB": 500000000.0,
+      "chiSquare": 999999996.0,
+      "p": 0.0,
+      "status": "mismatch"
+    },
+    {
+      "input": {
+        "aSize": 999999937,
+        "bSize": 999999900,
+        "variantShare": 0.5
+      },
+      "expectedA": 999999918.5,
+      "expectedB": 999999918.5,
+      "chiSquare": 6.845000557867545e-07,
+      "p": 0.9993398741254327,
+      "status": "no-mismatch-detected"
+    },
+    {
+      "input": {
+        "aSize": 88,
+        "bSize": 112,
+        "variantShare": 0.6
+      },
+      "expectedA": 80.0,
+      "expectedB": 120.0,
+      "chiSquare": 1.3333333333333335,
+      "p": 0.2482130789899202,
+      "status": "no-mismatch-detected"
+    },
+    {
+      "input": {
+        "aSize": 450,
+        "bSize": 550,
+        "variantShare": 0.5
+      },
+      "expectedA": 500.0,
+      "expectedB": 500.0,
+      "chiSquare": 10.0,
+      "p": 0.001565402258002549,
+      "status": "mismatch"
+    },
+    {
+      "input": {
+        "aSize": 457,
+        "bSize": 543,
+        "variantShare": 0.5
+      },
+      "expectedA": 500.0,
+      "expectedB": 500.0,
+      "chiSquare": 7.396,
+      "p": 0.00653690740839831,
+      "status": "mismatch"
+    },
+    {
+      "input": {
+        "aSize": 900,
+        "bSize": 100,
+        "variantShare": 0.1
+      },
+      "expectedA": 900.0,
+      "expectedB": 100.0,
+      "chiSquare": 0.0,
+      "p": 1.0,
+      "status": "no-mismatch-detected"
+    },
+    {
+      "input": {
+        "aSize": 970,
+        "bSize": 30,
+        "variantShare": 0.1
+      },
+      "expectedA": 900.0,
+      "expectedB": 100.0,
+      "chiSquare": 54.44444444444444,
+      "p": 1.599051242400399e-13,
+      "status": "mismatch"
+    }
   ]
 }

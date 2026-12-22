@@ -37,14 +37,33 @@ export function wilson(n,k,alpha=.05){
  const radius=z*Math.sqrt(p*(1-p)/n+z2/(4*n*n))/den;
  return [Math.max(0,center-radius),Math.min(1,center+radius)];
 }
-export function compareProportions({aSize,aOrders,bSize,bOrders,alpha=.05,alternative='two-sided'}){
+// Pearson goodness-of-fit diagnostic for a single pre-specified fixed allocation.
+// This tests assignment counts, not conversion counts. A passing diagnostic is
+// not proof that randomization, tracking, eligibility or inference is valid.
+export const ALLOCATION_METHOD='pearson-srm-1df-v1';
+export const ALLOCATION_ALPHA=.01;
+export function checkAllocation({aSize,bSize,variantShare=null}){
+ counts(aSize,0);counts(bSize,0);
+ const total=aSize+bSize,observedVariantShare=bSize/total;
+ const base={method:ALLOCATION_METHOD,alpha:ALLOCATION_ALPHA,variantShare,observedVariantShare};
+ if(variantShare===null)return {...base,expectedA:null,expectedB:null,chiSquare:null,p:null,pUnderflow:false,status:'not-checked'};
+ if(!finite(variantShare)||variantShare<.05||variantShare>.95)throw Error('Planned variant allocation must be 5–95%.');
+ const expectedB=total*variantShare,expectedA=total-expectedB;
+ if(Math.min(expectedA,expectedB)<5)return {...base,expectedA,expectedB,chiSquare:null,p:null,pUnderflow:false,status:'insufficient-expected-counts'};
+ const difference=bSize-expectedB;
+ const chiSquare=difference*difference*(1/expectedA+1/expectedB);
+ const p=2*normalSF(Math.sqrt(chiSquare));
+ return {...base,expectedA,expectedB,chiSquare,p,pUnderflow:p===0,status:p<ALLOCATION_ALPHA?'mismatch':'no-mismatch-detected'};
+}
+export function compareProportions({aSize,aOrders,bSize,bOrders,alpha=.05,alternative='two-sided',variantShare=null}){
  counts(aSize,aOrders);counts(bSize,bOrders);assertAlpha(alpha);assertAlternative(alternative);
  const aCR=aOrders/aSize,bCR=bOrders/bSize,lift=bCR-aCR,relativeLift=aCR===0?null:lift/aCR;
  const [al,au]=wilson(aSize,aOrders,alpha),[bl,bu]=wilson(bSize,bOrders,alpha);
  const ci=[Math.max(-1,lift-Math.hypot(bCR-bl,au-aCR)),Math.min(1,lift+Math.hypot(bu-bCR,aCR-al))];
  const pooled=(aOrders+bOrders)/(aSize+bSize);
  const eligible=Math.min(aOrders,aSize-aOrders,bOrders,bSize-bOrders,aSize*pooled,aSize*(1-pooled),bSize*pooled,bSize*(1-pooled))>=5;
- const base={method:METHOD,ciMethod:CI_METHOD,aSize,aOrders,bSize,bOrders,alpha,alternative,aCR,bCR,lift,relativeLift,ci,pooled};
+ const allocation=checkAllocation({aSize,bSize,variantShare});
+ const base={method:METHOD,ciMethod:CI_METHOD,aSize,aOrders,bSize,bOrders,alpha,alternative,aCR,bCR,lift,relativeLift,ci,pooled,allocation};
  if(!eligible)return {...base,se:null,z:null,p:null,pUnderflow:false,sig:null,inference:'descriptive-only',reason:'Sparse observed or null-expected cells; a suitable exact method is needed.'};
  const se=Math.sqrt(pooled*(1-pooled)*(1/aSize+1/bSize)),z=lift/se;
  const p=alternative==='two-sided'?2*normalSF(Math.abs(z)):alternative==='greater'?normalSF(z):normalSF(-z);
@@ -95,6 +114,10 @@ export function csvCell(value){
  return '"'+safe.replaceAll('"','""')+'"';
 }
 export function resultsCsv(results){
- const keys=['name','aSize','aOrders','bSize','bOrders','aCR','bCR','lift','relativeLift','ciLow','ciHigh','alpha','alternative','z','p','pUnderflow','sig','inference','method','ciMethod'];
- return [keys.join(','),...results.map(r=>keys.map(k=>csvCell(k==='ciLow'?r.ci[0]:k==='ciHigh'?r.ci[1]:r[k])).join(','))].join('\r\n')+'\r\n';
+ const keys=['name','aSize','aOrders','bSize','bOrders','aCR','bCR','lift','relativeLift','ciLow','ciHigh','alpha','alternative','z','p','pUnderflow','sig','inference','method','ciMethod','plannedVariantShare','observedVariantShare','srmP','srmPUnderflow','srmStatus','srmAlpha','srmMethod'];
+ return [keys.join(','),...results.map(r=>{
+ const a=r.allocation??{};
+ const row={...r,ciLow:r.ci[0],ciHigh:r.ci[1],plannedVariantShare:a.variantShare,observedVariantShare:a.observedVariantShare,srmP:a.p,srmPUnderflow:a.pUnderflow,srmStatus:a.status,srmAlpha:a.alpha,srmMethod:a.method};
+ return keys.map(k=>csvCell(row[k])).join(',');
+ })].join('\r\n')+'\r\n';
 }

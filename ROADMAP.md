@@ -24,3 +24,8 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 - [x] Print stylesheet retains the selected view, wraps experiment names and exposes methodology rather than clipping a wide results table.
 - [x] Added real-browser CI gate against the allowlisted loopback preview: actual keyboard activation, invalid/sparse counts, JSON/CSV downloads, planner invalidation, desktop/mobile overflow and generated print PDFs. The job uses the runner's preinstalled Chrome and ChromeDriver, with no dependency installation or live-site navigation. Synthetic screenshot/PDF artifacts retained for manual review.
 - [ ] Confirm the exact commit's real-browser CI result; inspect screenshots/PDFs, independent practitioner statistics review and assistive technology/contrast checks. Publication and rollback require approval; existing public page is not upgraded by this draft.
+
+## Sprint 4 — allocation integrity
+- Add an opt-in fixed-allocation Pearson sample ratio mismatch diagnostic, separate from conversion inference. Pre-specified planned split only, expected counts at least five, diagnostic alpha 0.01. No mismatch is not proof of validity.
+- 15 local tests pass, including 14 independently generated SciPy 1.17.0 allocation reference cases and export/no-plan/invalid-input checks. Browser CI now exercises a balanced and a flagged comparison and version-3 JSON.
+- Private hosted preview remains the previous exact reviewed snapshot until a new preview is explicitly published. No production release, sequential/clustered/adjusted inference or practitioner sign-off.
