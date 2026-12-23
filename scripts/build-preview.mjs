@@ -5,7 +5,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const previewFiles = [["index.html","index.html"],["stats-core.mjs","stats-core.mjs"],["finite-sample.mjs","finite-sample.mjs"],["report.mjs","report.mjs"],["app.mjs","app.mjs"],["harrier-mark.png","harrier-mark.png"],["product-mark.png","product-mark.png"]];
+export const previewFiles = [["index.html","index.html"],["stats-core.mjs","stats-core.mjs"],["finite-sample.mjs","finite-sample.mjs"],["plan-link.mjs","plan-link.mjs"],["report.mjs","report.mjs"],["app.mjs","app.mjs"],["harrier-mark.png","harrier-mark.png"],["product-mark.png","product-mark.png"]];
 export async function buildPreview(output = join(root, 'dist-preview')) {
   const entries = [];
   for (const [source, name] of previewFiles) {

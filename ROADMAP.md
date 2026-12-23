@@ -59,3 +59,8 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 - [x] The planner shows the smallest change detectable after 1, 2, 3, 4, 6 and 8 weeks, using the same approximate power and the same 20-observation guard. Checked against an independent SciPy root finder.
 - [x] Plan export moves to `harrier-stats-plan/3`, adding `detectableByRunTime`.
 - [x] After review of `8905bc3`: the allowed range of rates is now derived directly, because a fixed grid could step over a narrow one. The reference is 700 designs with a dense scan inside that range.
+
+## Sprint 11 — results checked against the plan
+- [x] A plan can be carried over or loaded from its file. Results then compare the total, each arm and the settings with it. The plan is user-supplied and unverified.
+- [x] An early or changed result has a conditional decision. The tool still does not support sequential testing.
+- [x] Results JSON moves to `harrier-stats-results/5` with `planCheck`. CSV gains three columns at the end.

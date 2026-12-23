@@ -20,7 +20,7 @@ await runBrowserChecks(async b=>{
  await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.count('#bodyRows img'),0);
  assert.match(await b.read('#bodyRows'),/3\.00 pp/);assert.match(await b.read('#bodyRows'),/No allocation mismatch detected/);
  const results=JSON.parse(await b.download('#exportJson','statharrier-results.json'));
- assert.equal(results.schema,'harrier-stats-results/4');assert.ok(results.results[0].interpretation.length>=3);assert.equal(results.results.length,1);assert.equal(results.results[0].name,'=SYNTHETIC <img src=x>');assert.equal(results.results[0].allocation.status,'no-mismatch-detected');
+ assert.equal(results.schema,'harrier-stats-results/5');assert.ok(results.results[0].interpretation.length>=3);assert.equal(results.results.length,1);assert.equal(results.results[0].name,'=SYNTHETIC <img src=x>');assert.equal(results.results[0].allocation.status,'no-mismatch-detected');
  assert.equal(await b.count('#readings li'),1);assert.equal(await b.count('#readings img'),0);assert.match(await b.read('#readings'),/not the probability that B is better/);
  const markdown=await b.download('#exportReport','statharrier-report.md');assert.match(markdown,/^# StatHarrier experiment report/);assert.ok(!markdown.includes('<img'));
  const csv=await b.download('#exportCsv','statharrier-results.csv');assert.ok(csv.includes('"\'=SYNTHETIC <img src=x>"'));
@@ -37,6 +37,12 @@ await runBrowserChecks(async b=>{
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".tablewrap")).overflowX'),'visible');
  assert.notEqual(await b.evaluate('return getComputedStyle(document.querySelector("#quickSection")).display'),'none');
  await b.print('comparison');await b.cdp('Emulation.setEmulatedMedia',{media:''});
+ // Link a plan, then read a result early.
+ await b.click('#tabPlanner');await b.set('#target',12);await b.click('#planBtn');await b.click('#usePlan');
+ assert.equal(await b.hidden('#quickSection'),false);assert.equal(await b.active(),'linkedPlan');assert.match(await b.read('#linkedPlanText'),/3,841 control and 3,841 variant/);
+ for(const [id,v] of Object.entries({testName:'Early read',aSize:1000,aOrders:100,bSize:1000,bOrders:130}))await b.set('#'+id,v);
+ await b.click('#addBtn');assert.match(await b.read('#compareStatus'),/early look/);assert.match(await b.read('#readings li:last-child'),/2,000 of 7,682 planned/);assert.match(await b.read('#bodyRows tr:last-child'),/Conditional: reject equality/);
+ await b.click('#clearPlan');assert.equal(await b.hidden('#linkedPlan'),true);assert.equal(await b.active(),'planFile');await b.click('#bodyRows tr:last-child button');
  await b.click('#bodyRows button');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.evaluate('return document.activeElement.closest("#bodyRows")!==null'),true);
  assert.match(await b.evaluate('return document.activeElement.getAttribute("aria-label")'),/^Remove =SYNTHETIC/);await b.click('#bodyRows button');assert.equal(await b.active(),'testName');
  console.log('Stats: keyboard navigation, positive/negative counts, local downloads, mobile overflow, print PDF, planner invalidation.');

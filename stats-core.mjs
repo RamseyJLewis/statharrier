@@ -175,10 +175,10 @@ export function csvCell(value){
  return '"'+safe.replaceAll('"','""')+'"';
 }
 export function resultsCsv(results){
- const keys=['name','aSize','aOrders','bSize','bOrders','aCR','bCR','lift','relativeLift','ciLow','ciHigh','alpha','alternative','z','p','pUnderflow','sig','inference','method','ciMethod','plannedVariantShare','observedVariantShare','srmP','srmPUnderflow','srmStatus','srmAlpha','srmMethod'];
+ const keys=['name','aSize','aOrders','bSize','bOrders','aCR','bCR','lift','relativeLift','ciLow','ciHigh','alpha','alternative','z','p','pUnderflow','sig','inference','method','ciMethod','plannedVariantShare','observedVariantShare','srmP','srmPUnderflow','srmStatus','srmAlpha','srmMethod','plannedTotal','planStatus','planChangedSettings'];
  return [keys.join(','),...results.map(r=>{
  const a=r.allocation??{};
- const row={...r,ciLow:r.ci[0],ciHigh:r.ci[1],plannedVariantShare:a.variantShare,observedVariantShare:a.observedVariantShare,srmP:a.p,srmPUnderflow:a.pUnderflow,srmStatus:a.status,srmAlpha:a.alpha,srmMethod:a.method};
+ const row={...r,ciLow:r.ci[0],ciHigh:r.ci[1],plannedVariantShare:a.variantShare,observedVariantShare:a.observedVariantShare,srmP:a.p,srmPUnderflow:a.pUnderflow,srmStatus:a.status,srmAlpha:a.alpha,srmMethod:a.method,plannedTotal:r.planCheck?.plannedTotal,planStatus:r.planCheck?.status??'no-plan',planChangedSettings:r.planCheck?.changedSettings.join(' ')};
  return keys.map(k=>csvCell(row[k])).join(',');
  })].join('\r\n')+'\r\n';
 }
