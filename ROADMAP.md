@@ -58,3 +58,8 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 ## Sprint 10 — smallest detectable change
 - [x] The planner shows the smallest change detectable after 1, 2, 3, 4, 6 and 8 weeks, using the same approximate power and the same 20-observation guard. Checked against an independent SciPy root finder.
 - [x] Plan export moves to `harrier-stats-plan/3`, adding `detectableByRunTime`.
+
+## Sprint 11 — results checked against the plan
+- [x] A plan can be carried over or loaded from its file. Results then say whether the planned sample was reached, and flag changed settings.
+- [x] An early or changed result has a conditional decision. The tool still does not support sequential testing.
+- [x] Results JSON moves to `harrier-stats-results/5` with `planCheck`. CSV gains three columns at the end.

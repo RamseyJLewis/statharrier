@@ -1,5 +1,6 @@
 import {compareProportions,planSample,resultsCsv,smallestDetectableChange} from './stats-core.mjs';
 import {checkPlan} from './finite-sample.mjs';
+import {MAX_PLAN_FILE_BYTES,checkAgainstPlan,readPlanFile} from './plan-link.mjs';
 import {DIRECTION,TOOL_VERSION,allocationText,confidence,decision,formatP,interpret,pct,pp,ratePair,resultsDocument,resultsMarkdown} from './report.mjs';
 const $=id=>document.getElementById(id);
 const results=[];let plan=null;let nextId=1;
@@ -37,10 +38,25 @@ $('comparison').addEventListener('submit',e=>{e.preventDefault();clearInvalid();
  const [aSize,aOrders]=readArm('aSize','aOrders'),[bSize,bOrders]=readArm('bSize','bOrders');
  const r=compareProportions({aSize,aOrders,bSize,bOrders,alpha:read('comparisonAlpha'),alternative:$('comparisonAlternative').value,variantShare:$('comparisonSplit').value.trim()===''?null:read('comparisonSplit')/100});
  if(results.length>=100)throw Error('Maximum 100 results per session.');
+ if(linkedPlan)r.planCheck=checkAgainstPlan(linkedPlan,r);
  results.push({id:nextId++,name,...r});renderResults();
- const mismatch=r.allocation.status==='mismatch';
- showStatus('compareStatus',mismatch?'Result added. Allocation mismatch — investigate before interpreting this result. '+(r.reason||''):'Result added. '+(r.reason||'Review the interval, assumptions and test decision.'),mismatch);
+ const mismatch=r.allocation.status==='mismatch',early=r.planCheck?.status==='early';
+ showStatus('compareStatus',mismatch?'Result added. Allocation mismatch — investigate before interpreting this result. '+(r.reason||''):'Result added. '+(early?'This is an early look: the planned sample has not been reached. ':'')+(r.reason||'Review the interval, assumptions and test decision.'),mismatch||early);
  }catch(err){showError('compareStatus',err);}});
+// Results added while a plan is linked are checked against it.
+let linkedPlan=null;
+function linkPlan(next){
+ linkedPlan=next;$('linkedPlan').hidden=!next;$('planFileField').hidden=!!next;
+ if(!next)return;
+ $('comparisonAlpha').value=String(next.alpha);$('comparisonAlternative').value=next.alternative;$('comparisonSplit').value=String(Number((100*next.variantShare).toFixed(6)));
+ $('linkedPlanText').textContent='Checking new results against your plan: '+next.aSize.toLocaleString()+' control and '+next.bSize.toLocaleString()+' variant participants, '+pct(next.aRate)+' → '+pct(next.bRate)+', α '+next.alpha+', '+DIRECTION[next.alternative]+'. Alpha, alternative and allocation are filled in for you.';
+}
+$('usePlan').addEventListener('click',()=>{if(!plan)return;linkPlan(plan);show(false);$('linkedPlan').focus();});
+$('clearPlan').addEventListener('click',()=>{linkPlan(null);showStatus('planFileStatus','Plan removed. Results already added keep their plan check.');$('planFile').focus();});
+$('planFile').addEventListener('change',async()=>{const file=$('planFile').files[0];if(!file)return;try{
+ if(file.size>MAX_PLAN_FILE_BYTES)throw Error('That file is too large to be a StatHarrier plan.');
+ linkPlan(readPlanFile(await file.text()));showStatus('planFileStatus','');$('linkedPlan').focus();
+ }catch(err){showStatus('planFileStatus',err.message,true);}finally{$('planFile').value='';}});
 const RUN_TIMES=[7,14,21,28,42,56];
 function detectableByRunTime(p){
  const direction=p.absoluteEffect>0?'increase':'decrease';

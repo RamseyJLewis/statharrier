@@ -90,9 +90,14 @@ try {
   const plan = JSON.parse(await download('#exportPlan', 'statharrier-plan.json'));
   assert.equal(plan.aSize, 3841); assert.equal(plan.finiteSample.status, 'enumerated');
 
+  // Load the plan just saved, as someone would weeks later.
   await click('#tabQuick');
+  await command('POST', `${session}/element/${await element('#planFile')}/value`, { text: join(downloads, 'statharrier-plan.json') });
+  for (let i = 0; i < 50 && await run('return document.querySelector("#linkedPlan").hidden'); i++) await pause(50);
+  assert.match(await text('#linkedPlanText'), /3,841 control/);
   for (const [id, value] of Object.entries({ testName: 'Synthetic <b>', aSize: 1000, aOrders: 100, bSize: 1000, bOrders: 130, comparisonSplit: 50 })) await type('#' + id, value);
   await click('#addBtn');
+  assert.match(await text('#readings'), /Early look: this has 2,000 of 7,682 planned/);
   assert.match(await text('#bodyRows'), /3\.00 pp/); assert.match(await text('#bodyRows'), /0\.0355/); assert.equal(await count('#bodyRows b'), 0);
   assert.match(await download('#exportReport', 'statharrier-report.md'), /^# StatHarrier experiment report/);
   await type('#aOrders', 5000); await click('#addBtn');

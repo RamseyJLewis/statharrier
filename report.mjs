@@ -33,10 +33,23 @@ export function formatP(r) {
   return (r.p < r.alpha ? 'Just below' : 'Just above') + ' α (' + r.alpha + ')';
 }
 
+// What the plan made beforehand says about this result. Empty when no plan is linked.
+export function planNotes(r) {
+  const c = r.planCheck, out = [];
+  if (!c) return out;
+  const counts = c.total.toLocaleString('en-US') + ' of ' + c.plannedTotal.toLocaleString('en-US') + ' planned participants';
+  if (c.status === 'early') out.push('Early look: this has ' + counts + '. The test assumes one look at the planned size, and stopping on an early result raises the false-positive rate above α.');
+  else if (c.status === 'over') out.push('This has ' + counts + '. That is fine if the end date was fixed in advance, but not if the test was extended because of its results.');
+  else out.push('The planned sample was reached: ' + counts + '.');
+  if (c.changedSettings.length) out.push('These settings differ from the plan: ' + c.changedSettings.join(', ') + '. Changing them after seeing data makes the test unreliable.');
+  return out;
+}
+
 export function decision(r) {
   if (r.sig === null) return 'Descriptive only — sparse cells';
   const text = r.sig ? 'Reject equality' : 'Do not reject equality';
-  return r.allocation.status === 'mismatch' ? 'Conditional: ' + text[0].toLowerCase() + text.slice(1) : text;
+  const conditional = r.allocation.status === 'mismatch' || r.planCheck?.status === 'early' || r.planCheck?.changedSettings.length > 0;
+  return conditional ? 'Conditional: ' + text[0].toLowerCase() + text.slice(1) : text;
 }
 
 export function allocationText(a) {
@@ -51,6 +64,7 @@ export function allocationText(a) {
 export function interpret(r) {
   const out = [], [a, b] = ratePair(r), includesZero = r.ci[0] <= 0 && r.ci[1] >= 0;
   if (r.allocation.status === 'mismatch') out.push('Check assignment first: B received ' + pct(r.allocation.observedVariantShare) + ' of participants, but the plan was ' + pct(r.allocation.variantShare) + '. Until that is explained, the figures below may be misleading.');
+  out.push(...planNotes(r));
   out.push(r.lift === 0 ? 'A and B converted at the same observed rate (' + a + ').'
     : 'B converted ' + (r.lift > 0 ? 'higher' : 'lower') + ' than A in this sample: ' + b + ' against ' + a + ', a difference of ' + pp(r.lift) + '.');
   if (r.sig === null) out.push('There are too few conversions or non-conversions for this test, so no p-value is given.');
@@ -77,7 +91,7 @@ export function resultsMarkdown(results, exportedAt) {
       '| Result | Value |', '|---|---|',
       '| Absolute lift | ' + pp(r.lift) + ' |', '| Relative lift | ' + pct(r.relativeLift) + ' |',
       '| ' + confidence(r.alpha) + ' interval, two-sided | ' + pp(r.ci[0]) + ' to ' + pp(r.ci[1]) + ' |',
-      '| Alternative | ' + DIRECTION[r.alternative] + ' |', '| Alpha | ' + r.alpha + ' |', '| z | ' + (r.z === null ? 'Not estimated' : r.z.toFixed(3)) + ' |', '| p-value | ' + formatP(r) + ' |', '| Decision | ' + decision(r) + ' |', '| Allocation | ' + allocationText(r.allocation) + ' |', '');
+      '| Alternative | ' + DIRECTION[r.alternative] + ' |', '| Alpha | ' + r.alpha + ' |', '| z | ' + (r.z === null ? 'Not estimated' : r.z.toFixed(3)) + ' |', '| p-value | ' + formatP(r) + ' |', '| Decision | ' + decision(r) + ' |', '| Allocation | ' + allocationText(r.allocation) + ' |', ...(r.planCheck ? ['| Planned participants | ' + r.planCheck.plannedTotal + ' (' + r.planCheck.plannedASize + ' and ' + r.planCheck.plannedBSize + ') |'] : []), '');
   }
   lines.push('## Method and limits', '',
     '- Pooled two-proportion z-test. Newcombe interval from Wilson bounds. No test when an observed or null-expected cell is below 5.',
@@ -88,7 +102,7 @@ export function resultsMarkdown(results, exportedAt) {
 }
 
 export const resultsDocument = (results, exportedAt) => ({
-  schema: 'harrier-stats-results/4', tool: 'StatHarrier', toolVersion: TOOL_VERSION, exportedAt,
+  schema: 'harrier-stats-results/5', tool: 'StatHarrier', toolVersion: TOOL_VERSION, exportedAt,
   assumption: 'fixed-horizon-independent-binary',
   results: results.map(r => ({ ...r, decision: decision(r), interpretation: interpret(r) })),
 });
