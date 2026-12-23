@@ -72,4 +72,5 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 ## Sprint 14 — Safari
 - [x] The cross-browser script can run in Safari, in its own workflow so that a missing macOS runner does not block the main checks.
 - [x] A plan file the browser cannot read gives a useful message.
-- [ ] Safari passes. It could not read a saved plan back in CI, and GitHub has not supplied a macOS runner for the runs that would show why.
+- [x] Safari's automation cannot read a file it chose, even on a bare page, while the page loads the same plan from memory ([run 51454265236](https://github.com/RamseyJLewis/statharrier/actions/runs/51454265236)). The check therefore uses an in-memory file, and choosing a real file stays manual.
+- [ ] Safari passes from start to finish. The steps after loading a plan have not run yet, because GitHub's macOS runners were unavailable.
