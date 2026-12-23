@@ -121,6 +121,14 @@ try {
   };
   const saved = join(downloads, 'statharrier-plan.json'), result = await loadPlan(saved);
   if (result !== 'loaded') {
+    // TEMPORARY probe.
+    const inPage = await run('const d = new DataTransfer(); d.items.add(new File([arguments[0]], "p.json")); const i = document.querySelector("#planFile"); document.querySelector("#planFileStatus").textContent = ""; i.files = d.files; i.dispatchEvent(new Event("change")); return i.files.length', await readFile(saved, 'utf8')); await pause(1500);
+    console.log('PROBE in-memory file with our code', inPage, await run('return { shown: !document.querySelector("#linkedPlan").hidden, status: document.querySelector("#planFileStatus").textContent }'));
+    let received; const bare = createServer((q, r) => { if (q.method === 'POST') { const c = []; q.on('data', x => c.push(x)).on('end', () => { received = Buffer.concat(c).length; r.end('ok'); }); } else r.setHeader('Content-Type', 'text/html').end('<!doctype html><title>bare</title><input type=file id=f>'); }).listen(0, '127.0.0.1');
+    await once(bare, 'listening'); await command('POST', session + '/url', { url: `http://127.0.0.1:${bare.address().port}/` });
+    await command('POST', `${session}/element/${await element('#f')}/value`, { text: saved });
+    console.log('PROBE bare page, no StatHarrier code or CSP', JSON.stringify(await command('POST', session + '/execute/async', { args: [], script: 'const done = arguments[0], f = document.querySelector("#f").files[0], t = p => p.then(String, e => e.name + ": " + e.message); (async () => done({ size: f.size, text: (await t(f.text())).length < 80 ? await t(f.text()) : "read", reader: await new Promise(r => { const x = new FileReader(); x.onload = () => r("read"); x.onerror = () => r(x.error.name); x.readAsText(f); }), upload: await t(fetch("/", { method: "POST", body: f }).then(r => r.status)) }))()' }).catch(e => e.message)), 'server got', received);
+    bare.close(); await command('POST', session + '/url', { url }); await click('#tabQuick');
     // Say whether only the Downloads folder is the problem. This still fails either way.
     const copy = join(tmp, 'copy.json'); await writeFile(copy, await readFile(saved));
     throw Error(`The saved plan did not load: ${result} The same file from another folder: ${await loadPlan(copy)}`);
