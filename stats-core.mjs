@@ -95,7 +95,11 @@ export function planSample({aRate,bRate,variantShare=.5,alpha=.05,power=.8,alter
  const sd0=Math.sqrt(pooled*(1-pooled)*(1+1/ratio)),sd1=Math.sqrt(aRate*(1-aRate)+bRate*(1-bRate)/ratio);
  // Conservative dominant-tail planning formula, then enforce integer counts and minimum expected cells.
  const minCell=PLAN_MIN_EXPECTED_CELL;
- let aSize=Math.ceil(Math.max(1,((zAlpha*sd0+zPower*sd1)/Math.abs(delta))**2,minCell/aRate,minCell/(1-aRate),minCell/(bRate*ratio),minCell/((1-bRate)*ratio),minCell/pooled,minCell/(1-pooled),minCell/(pooled*ratio),minCell/((1-pooled)*ratio)));
+ const powerFormulaASize=Math.max(1,((zAlpha*sd0+zPower*sd1)/Math.abs(delta))**2);
+ const minimumCellASize=Math.max(minCell/aRate,minCell/(1-aRate),minCell/(bRate*ratio),minCell/((1-bRate)*ratio),minCell/pooled,minCell/(1-pooled),minCell/(pooled*ratio),minCell/((1-pooled)*ratio));
+ // Tells the user which rule set the size; it does not change the size.
+ const sizeDrivenBy=minimumCellASize>powerFormulaASize?'minimum-cells':'power';
+ let aSize=Math.ceil(Math.max(powerFormulaASize,minimumCellASize));
  for(let i=0;i<1000;i++,aSize++){
   const bSize=Math.ceil(aSize*ratio);
   if(aSize>MAX_N||bSize>MAX_N||!Number.isSafeInteger(aSize)||!Number.isSafeInteger(bSize))throw Error('Required sample exceeds supported range; revise planning assumptions.');
@@ -106,7 +110,7 @@ export function planSample({aRate,bRate,variantShare=.5,alpha=.05,power=.8,alter
   if(enough&&achievedPower>=power){
    const total=aSize+bSize;
    const durationDays=Math.ceil(Math.max(aSize/(dailyTraffic*(1-variantShare)),bSize/(dailyTraffic*variantShare)));
-   return {method:PLAN_METHOD,aRate,bRate,variantShare,alpha,power,alternative,dailyTraffic,aSize,bSize,total,durationDays,achievedPower,minimumExpectedCells,absoluteEffect:delta,relativeEffect:delta/aRate};
+   return {method:PLAN_METHOD,aRate,bRate,variantShare,alpha,power,alternative,dailyTraffic,aSize,bSize,total,durationDays,achievedPower,minimumExpectedCells,sizeDrivenBy,absoluteEffect:delta,relativeEffect:delta/aRate};
   }
  }
  throw Error('No supported integer plan found; revise assumptions.');

@@ -1,4 +1,5 @@
 import {compareProportions,planSample,resultsCsv} from './stats-core.mjs';
+import {checkPlan} from './finite-sample.mjs';
 const $=id=>document.getElementById(id);
 const results=[];let plan=null;let nextId=1;
 const pct=v=>v==null?'Undefined':(100*v).toFixed(2)+'%';
@@ -26,21 +27,34 @@ $('comparison').addEventListener('submit',e=>{e.preventDefault();try{
  results.push({id:nextId++,name,...r});renderResults();
  $('compareStatus').textContent=r.allocation.status==='mismatch'?'Allocation mismatch — investigate before interpreting this result. '+(r.reason||''):r.reason||'Result added. Review the interval, assumptions and test decision.';
  }catch(err){$('compareStatus').textContent=err.message;}});
+function describePlanCheck(p){
+ const c=p.finiteSample,parts=[];
+ if(c.status==='enumerated'){
+  parts.push('The enumerated figures count every likely outcome of two independent binomial samples of these sizes and apply this tool\'s own test. They describe that model, not your real experiment.');
+  parts.push('With no real difference (both arms at '+pct(p.aRate)+'), the test would still reject equality '+pct(c.falsePositiveRate)+' of the time, against a nominal α of '+pct(p.alpha)+'.');
+  if(c.power<p.power)parts.push('Enumerated power is below your '+pct(p.power)+' target. Consider a slightly larger sample.');
+  if(c.descriptiveOnly>=.0001)parts.push('There is a '+pct(c.descriptiveOnly)+' chance the results are too sparse to test.');
+ }else parts.push('This plan is too large to enumerate in the browser, so only the normal approximation is shown.');
+ if(p.sizeDrivenBy==='minimum-cells')parts.push('The sample size here is set by the 20-observation minimum per outcome, not by the power target, so it may be larger than you need.');
+ return parts.join(' ');
+}
 function invalidatePlan(){plan=null;$('planResult').hidden=true;$('plannerError').textContent='Inputs changed; calculate again.';}
 $('planner').addEventListener('input',invalidatePlan);
 $('planner').addEventListener('change',invalidatePlan);
 $('planner').addEventListener('submit',e=>{e.preventDefault();invalidatePlan();try{
  plan=planSample({aRate:read('baseline')/100,bRate:read('target')/100,variantShare:read('split')/100,dailyTraffic:read('traffic'),alpha:read('alpha'),power:read('power')/100,alternative:$('planAlternative').value});
+ plan.finiteSample=checkPlan(plan);
  $('planMetrics').replaceChildren();
- for(const [label,value] of [['Total participants',plan.total.toLocaleString()],['Control',plan.aSize.toLocaleString()],['Variant',plan.bSize.toLocaleString()],['Estimated days',plan.durationDays.toLocaleString()],['Modeled power',pct(plan.achievedPower)],['Relative MDE',pct(plan.relativeEffect)]]){
+ for(const [label,value] of [['Total participants',plan.total.toLocaleString()],['Control',plan.aSize.toLocaleString()],['Variant',plan.bSize.toLocaleString()],['Estimated days',plan.durationDays.toLocaleString()],['Approximate power',pct(plan.achievedPower)],['Enumerated power',plan.finiteSample.power===null?'Not computed':pct(plan.finiteSample.power)],['Enumerated false-positive rate',plan.finiteSample.falsePositiveRate===null?'Not computed':pct(plan.finiteSample.falsePositiveRate)],['Relative MDE',pct(plan.relativeEffect)]]){
   const dl=document.createElement('dl'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;dl.append(dt,dd);$('planMetrics').append(dl);
  }
  $('planExplanation').textContent=pct(plan.aRate)+' → '+pct(plan.bRate)+' ('+pp(plan.absoluteEffect)+'); '+pct(plan.variantShare)+' to variant, '+plan.dailyTraffic.toLocaleString()+' eligible/day, α '+plan.alpha+', target power '+pct(plan.power)+', '+direction[plan.alternative]+'. Approximate fixed-horizon design (minimum modeled cell '+plan.minimumExpectedCells.toFixed(1)+'); actual power may differ. This is not a stopping rule.';
+ $('planCheck').textContent=describePlanCheck(plan);
  $('plannerError').textContent='';$('planResult').hidden=false;
  }catch(err){$('plannerError').textContent=err.message;}});
 function save(name,content,mime){const url=URL.createObjectURL(new Blob([content],{type:mime})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('exportJson').addEventListener('click',()=>save('statharrier-results.json',JSON.stringify({schema:'harrier-stats-results/3',assumption:'fixed-horizon-independent-binary',results},null,2),'application/json'));
 $('exportCsv').addEventListener('click',()=>save('statharrier-results.csv',resultsCsv(results),'text/csv;charset=utf-8'));
-$('exportPlan').addEventListener('click',()=>{if(plan)save('statharrier-plan.json',JSON.stringify({schema:'harrier-stats-plan/1',...plan},null,2),'application/json');});
+$('exportPlan').addEventListener('click',()=>{if(plan)save('statharrier-plan.json',JSON.stringify({schema:'harrier-stats-plan/2',...plan},null,2),'application/json');});
 function show(planner){$('plannerSection').hidden=!planner;$('quickSection').hidden=planner;for(const [id,active] of [['tabQuick',!planner],['tabPlanner',planner]]){$(id).setAttribute('aria-pressed',String(active));$(id).classList.toggle('active',active);}}
 $('tabQuick').addEventListener('click',()=>show(false));$('tabPlanner').addEventListener('click',()=>show(true));$('printBtn').addEventListener('click',()=>window.print());
