@@ -8,15 +8,20 @@ const reading = r => interpret(r).join(' ');
 
 test('small rates and differences stay visible and negative zero never appears', () => {
   assert.equal(pct(.1), '10.00%'); assert.equal(pct(0), '0.00%'); assert.equal(pct(null), 'Undefined');
-  assert.equal(pct(.000012), '0.00120%'); assert.equal(pp(-0), '0.00 pp'); assert.equal(pp(-1e-13), '0.00 pp'); assert.equal(pp(-.0123), '-1.23 pp');
+  assert.equal(pct(.000012), '0.00120%'); assert.equal(pp(-0), '0.00 pp'); assert.equal(pp(-1e-13), '-1.00e-11 pp'); assert.equal(pct(3e-10), '3.00e-8%'); assert.equal(pp(-.0123), '-1.23 pp');
   const r = compare(1_000_000, 1e9, 1_010_000, 1e9);
   assert.equal(r.sig, true);
   const [a, b] = ratePair(r); assert.notEqual(a, b); assert.notEqual(pp(r.lift), '0.00 pp');
 });
 
 test('a displayed p-value never rounds across alpha', () => {
-  for (const [p, alpha] of [[.049996, .05], [.0499999, .05], [.050004, .05], [.05, .05], [.0099999, .01], [.19999999, .2]]) {
-    assert.equal(Number(formatP({ p, alpha })) < alpha, p < alpha, `${p} at ${alpha}`);
+  for (const [p, alpha] of [[.049996, .05], [.0499999, .05], [.050004, .05], [.0099999, .01], [.19999999, .2], [.00009999, .0001], [.000099999, .0001], [.00010001, .0001]]) {
+    assert.equal(Math.sign(Number(formatP({ p, alpha })) - alpha), Math.sign(p - alpha), `${p} at ${alpha}`);
+  }
+  for (const alpha of [.0001, .01, .05, .2]) {
+    assert.equal(formatP({ p: alpha, alpha }), `Exactly α (${alpha})`);
+    assert.equal(formatP({ p: alpha * (1 - 2 ** -52), alpha }), `Just below α (${alpha})`);
+    assert.equal(formatP({ p: alpha * (1 + 2 ** -51), alpha }), `Just above α (${alpha})`);
   }
   assert.equal(formatP({ p: .0355, alpha: .05 }), '0.0355'); assert.equal(formatP({ p: null }), 'Not estimated');
   assert.equal(formatP({ p: 0, pUnderflow: true }), 'Below numerical range');
@@ -51,4 +56,14 @@ test('Markdown report escapes names, keeps limits, and JSON carries provenance',
   assert.match(md, /not reviewed by a qualified statistician/); assert.match(md, /No adjustment for early looks/);
   const doc = resultsDocument([r], '2026-12-23T00:00:00.000Z');
   assert.equal(doc.schema, 'harrier-stats-results/4'); assert.equal(doc.results[0].p, r.p); assert.equal(doc.results[0].decision, 'Reject equality'); assert.ok(Array.isArray(doc.results[0].interpretation));
+});
+
+test('real results at the edge of display precision never look like zero or a tie', () => {
+  const at = alpha => compare(5, 20, 8, 20, { alternative: 'greater', alpha });
+  const tie = at(.2).p;
+  assert.equal(at(tie).sig, false); assert.match(reading(at(tie)), /does not reject.*Exactly α/);
+  const above = at(tie * (1 + 2 ** -51)); assert.equal(above.sig, true); assert.match(reading(above), /The test rejects/); assert.ok(Number(formatP(above)) < above.alpha);
+  // One extra conversion in a billion, on slightly different totals: a tiny but real difference.
+  const tiny = compare(500_000_000, 1e9, 499_999_999, 999_999_999);
+  assert.notEqual(tiny.lift, 0); assert.match(pp(tiny.lift), /e-/); assert.doesNotMatch(reading(tiny), /same observed rate/);
 });
