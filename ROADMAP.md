@@ -64,3 +64,7 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 - [x] A plan can be carried over or loaded from its file. Results then compare the total, each arm and the settings with it. The plan is user-supplied and unverified.
 - [x] An early or changed result has a conditional decision. The tool still does not support sequential testing.
 - [x] Results JSON moves to `harrier-stats-results/5` with `planCheck`. CSV gains three columns at the end.
+
+## Sprint 12 — Harrier CX brand and README
+- [x] Positioning, tagline and description from the owner-requested brand refresh (PR #10) now lead the README and the page. The method and limits sections are kept.
+- [x] The README lists the technology this branch really uses, and tests compare it with the repository.

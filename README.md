@@ -2,7 +2,34 @@
 
 ![Product mark](product-mark.png)
 
-Part of **Harrier CX Systems** (working brand). Local-first comparison and planning for independent binary-conversion experiments. Reference-tested development preview; not production-approved.
+**Plan the experiment. Know what the result means.**
+
+StatHarrier is a browser-based experiment statistics and planning tool for analysts, growth teams and experimentation practitioners. It aims to make two-group conversion comparisons and test planning transparent, without treating a p-value as a verdict on a business decision.
+
+Part of **Harrier CX** — independent tools for digital experience teams.
+
+## Current state
+
+This branch holds the development preview. It is not a finished private beta, and the open gates are in [private beta readiness](docs/PRIVATE-BETA.md). The repository's default branch still holds the original standalone calculator, formerly Statsig Calc.
+
+The preview offers:
+
+- **Comparison** of two conversion rates, with an interval, absolute and relative lift, and a plain-language reading.
+- **Planning** of sample size, duration and smallest detectable change, with approximate power and an enumerated check beside it.
+- **Checks** for uneven assignment, sparse data, early looks and settings that differ from a saved plan.
+- **Exports** to Markdown, CSV and JSON, and a print layout.
+
+Sparse samples, early stopping, repeated observations and multiple comparisons can invalidate conclusions. Planning estimates are not guarantees.
+
+## Tech stack
+
+- **App:** HTML, CSS and JavaScript, as native browser modules. No framework, bundler or runtime dependencies.
+- **Build and tests:** Node.js 24 and its built-in test runner. There are no packages to install.
+- **Browser checks:** Chrome and Firefox through WebDriver, using the browsers already on the CI runner.
+- **Numerical references:** Python with SciPy 1.17.0, used offline to make the checked-in fixtures. CI does not need Python.
+- **CI:** GitHub Actions.
+
+There is no database, account service, analytics or external runtime API.
 
 ## Run locally
 
@@ -32,3 +59,5 @@ Export observed results (including allocation diagnostics) as local CSV, JSON (s
 
 ### Release checks
 `node --test tests/*.test.mjs` runs the reference and invariant suite. `node scripts/browser-check.mjs` runs the real-browser synthetic checks when Chrome and matching ChromeDriver are installed. Optionally set `CHROME_BIN`, `CHROMEDRIVER_BIN`, and `BROWSER_EVIDENCE_DIR` (a fresh directory). CI keeps the screenshots and generated PDF separately from the website artifact. `node scripts/firefox-check.mjs` runs the main journeys in Firefox and needs geckodriver (`GECKODRIVER_BIN`). The checks are not a complete accessibility or independent statistical review.
+
+Built by [Ramsey Lewis](https://ramseyjlewis.com).
