@@ -10,19 +10,23 @@ It does not support early stopping, more than two variants, revenue or other con
 
 ## Readiness
 
-| Gate | State | Needed to close it |
+| Gate | State | Evidence, or what closes it |
 |---|---|---|
-| Calculations match independent references | Done | SciPy fixtures run in CI. statsmodels cross-check recorded in the [finite-sample review](FINITE-SAMPLE-REVIEW-2026-12-23.md) |
-| Behaviour of the test at finite samples is disclosed | Done | Shown for each plan small enough to compute |
-| Results explained without common misreadings | Built, needs review | Practitioner reads the wording in `report.mjs` |
-| Phone, keyboard, print and automated accessibility checks | Done | CI covers layout, focus and print |
-| Independent technical review | Open | ChatGPT reviews PRs #2 to #5 and this one |
+| Calculations match independent references | Engineering check done. Not statistician approval | SciPy fixtures run in CI. The statsmodels cross-check is in the [finite-sample review](FINITE-SAMPLE-REVIEW-2026-12-23.md) |
+| Finite-sample check of the test | In review | ChatGPT's boundary finding on `52beca2` is fixed. ChatGPT confirms the fix |
+| Results explained without common misreadings | Engineering review done | A practitioner reads the wording in `report.mjs` |
+| Automated phone, focus and print checks | Done, Chrome only | Run in CI |
 | Qualified statistician's review | Open | Name a reviewer. Questions are listed below |
-| Screen reader test | Open | One pass each with VoiceOver and NVDA |
-| Other browsers | Open | CI covers Chrome only. Check current Safari and Firefox |
-| Private address for testers | Open | Ramsey chooses hosting and approves the release |
+| Manual VoiceOver and NVDA pass | Open | On the final combined version |
+| Manual keyboard-only pass | Open | On the final combined version |
+| Manual Safari and Firefox check | Open | On the final combined version |
+| Manual check of printed output | Open | On the final combined version |
 | Feedback route | Open | Ramsey chooses. The page itself collects nothing |
-| License | Open | The repository is public and has no license file |
+| License | Open | Ramsey chooses. The repository is public and has no license file |
+| Private deployment | Open | Ramsey approves the exact commit and address |
+| Invitations | Open | Ramsey approves, after every gate above is closed |
+
+Each gate closes on its own. Passing one does not imply another.
 
 ## Questions for the statistician
 
