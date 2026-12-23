@@ -15,11 +15,11 @@ It does not support early stopping, more than two variants, revenue or other con
 | Calculations match independent references | Engineering check done. Not statistician approval | SciPy fixtures run in CI. The statsmodels cross-check is in the [finite-sample review](FINITE-SAMPLE-REVIEW-2026-12-23.md) |
 | Finite-sample check of the test | In review | ChatGPT's boundary finding on `52beca2` is fixed. ChatGPT confirms the fix |
 | Results explained without common misreadings | Engineering review done | A practitioner reads the wording in `report.mjs` |
-| Automated phone, focus and print checks | Done, Chrome only | Run in CI |
+| Automated phone, focus and print checks | Done | Chrome runs the full set in CI. Firefox runs the main journeys at 600px and wider. Neither proves network isolation |
 | Qualified statistician's review | Open | Name a reviewer. Questions are listed below |
 | Manual VoiceOver and NVDA pass | Open | On the final combined version |
 | Manual keyboard-only pass | Open | On the final combined version |
-| Manual Safari and Firefox check | Open | On the final combined version |
+| Manual Safari and Firefox check | Open | On the final combined version. Safari has no automated coverage. Include phone size and zoom |
 | Manual check of printed output | Open | On the final combined version |
 | Feedback route | Open | Ramsey chooses. The page itself collects nothing |
 | License | Open | Ramsey chooses. The repository is public and has no license file |
