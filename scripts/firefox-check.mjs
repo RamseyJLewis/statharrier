@@ -56,7 +56,8 @@ try {
     args: ['-headless'],
     prefs: {
       'browser.download.folderList': 2, 'browser.download.dir': downloads, 'browser.helperApps.neverAsk.saveToDisk': 'application/json,text/markdown,text/csv',
-      // Everything except the loopback preview goes to a closed port.
+      // Sends ordinary page traffic other than the loopback preview to a closed port.
+      // This is not network isolation: Firefox may have other background paths.
       'network.proxy.type': 1, 'network.proxy.http': '127.0.0.1', 'network.proxy.http_port': 9, 'network.proxy.ssl': '127.0.0.1', 'network.proxy.ssl_port': 9, 'network.proxy.no_proxies_on': '127.0.0.1',
     },
   } } } });
@@ -98,7 +99,7 @@ try {
   await type('#aOrders', 5000); await click('#addBtn');
   assert.equal(await active(), 'aOrders'); assert.match(await text('#compareStatus'), /Control converters must be a whole number/);
 
-  // Firefox windows have a minimum width, so check the stacked layout just below its 760px breakpoint.
+  // Firefox windows have a minimum width, so this is not a phone or zoom check. Check the stacked layout just below its 760px breakpoint.
   await command('POST', session + '/window/rect', { width: 600, height: 900 });
   const layout = await run('return { width: innerWidth, content: document.documentElement.scrollWidth, cell: getComputedStyle(document.querySelector("#resultsTable td")).display }');
   assert.ok(layout.width <= 760, JSON.stringify(layout)); assert.ok(layout.content <= layout.width + 1, JSON.stringify(layout)); assert.equal(layout.cell, 'block');
