@@ -2,15 +2,16 @@
 export const TOOL_VERSION = '0.4.0-preview';
 export const DIRECTION = { 'two-sided': 'Two-sided', greater: 'B > A', less: 'B < A' };
 
-// Two decimals normally. Small non-zero values get enough digits to stay visible.
+// Two decimals normally. Small non-zero values get enough digits to stay visible,
+// and values too small for eight decimals switch to scientific notation.
+const TOO_SMALL_FOR_DECIMALS = 1e-6;
 function decimals(value) {
   const size = Math.abs(value);
   return size === 0 || size >= .1 ? 2 : Math.min(8, 2 - Math.floor(Math.log10(size)));
 }
 const fixed = (value, digits = decimals(value)) => {
-  const text = value.toFixed(digits);
-  // Also covers negative zero and rounding noise too small to show.
-  return Number(text) === 0 ? '0.00' : text;
+  if (value === 0) return (0).toFixed(digits);
+  return Math.abs(value) < TOO_SMALL_FOR_DECIMALS ? value.toExponential(2) : value.toFixed(digits);
 };
 export const pct = (v, digits) => v == null ? 'Undefined' : fixed(100 * v, digits) + '%';
 export const pp = v => fixed(100 * v) + ' pp';
@@ -21,14 +22,15 @@ export const ratePair = r => {
 };
 export const confidence = alpha => Number((100 * (1 - alpha)).toFixed(4)) + '%';
 
-// Never let rounding put a p-value on the wrong side of alpha.
+// Never let rounding put a p-value on the wrong side of alpha, or make it look equal
+// to alpha when it is not. When digits can't separate them, say which side it is on.
 export function formatP(r) {
   if (r.p == null) return 'Not estimated';
   if (r.pUnderflow) return 'Below numerical range';
-  if (r.p < .0001) return r.p.toExponential(2);
-  let digits = 4;
-  while (digits < 12 && Number(r.p.toFixed(digits)) < r.alpha !== r.p < r.alpha) digits++;
-  return r.p.toFixed(digits);
+  const small = r.p < .0001, show = digits => small ? r.p.toExponential(digits) : r.p.toFixed(digits);
+  if (r.p === r.alpha) return 'Exactly α (' + r.alpha + ')';
+  for (let digits = small ? 2 : 4; digits <= 8; digits++) if (Math.sign(Number(show(digits)) - r.alpha) === Math.sign(r.p - r.alpha)) return show(digits);
+  return (r.p < r.alpha ? 'Just below' : 'Just above') + ' α (' + r.alpha + ')';
 }
 
 export function decision(r) {

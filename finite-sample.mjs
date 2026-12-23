@@ -5,16 +5,15 @@
 // exact rates, how often would compareProportions() report "reject equality", and how
 // often would it decline to test because cells are sparse?
 //
-// The answer is a property of that model, not a guarantee about a real experiment.
-import { normalISF } from './stats-core.mjs';
+// The answer is a numerical sum over that model, leaving out outcomes too unlikely to matter.
+// It is not an exact hypothesis test, a calibration of alpha or a guarantee about a real experiment.
+import { hasTestableCells, isSignificant, pooledTest } from './stats-core.mjs';
 
 export const FINITE_SAMPLE_METHOD = 'binomial-enumeration-of-pooled-z-policy-v1';
-// compareProportions() declines inference when any observed or null-expected cell is below this.
-const OBSERVED_CELL_CUTOFF = 5;
 // Outcomes this much less likely than the most likely one are left out of the sum.
 const RELATIVE_PMF_FLOOR = 1e-18;
 // Keeps the calculation well under a second in a browser. Larger plans return null.
-export const MAX_ENUMERATED_PAIRS = 5_000_000;
+export const MAX_ENUMERATED_PAIRS = 2_000_000;
 
 // Binomial probabilities around the mode, by recurrence, so no log-gamma is needed.
 export function binomialWindow(n, rate) {
@@ -50,21 +49,14 @@ export function enumerateDecisions({ aRate, bRate, aSize, bSize, alpha = .05, al
   if (spread(aSize, aRate) * spread(bSize, bRate) > MAX_ENUMERATED_PAIRS) return null;
 
   const a = binomialWindow(aSize, aRate), b = binomialWindow(bSize, bRate);
-  const total = aSize + bSize, smaller = Math.min(aSize, bSize), inverseSizes = 1 / aSize + 1 / bSize;
-  const critical = normalISF(alternative === 'two-sided' ? alpha / 2 : alpha);
-  const observedEnough = (k, n) => k >= OBSERVED_CELL_CUTOFF && n - k >= OBSERVED_CELL_CUTOFF;
   let rejection = 0, descriptiveOnly = 0;
   for (let i = 0; i < a.probabilities.length; i++) {
-    const aOrders = a.start + i, aEnough = observedEnough(aOrders, aSize);
+    const aOrders = a.start + i;
     let rowRejection = 0, rowDescriptive = 0;
     for (let j = 0; j < b.probabilities.length; j++) {
-      const bOrders = b.start + j, pooled = (aOrders + bOrders) / total;
-      if (!aEnough || !observedEnough(bOrders, bSize) || smaller * pooled < OBSERVED_CELL_CUTOFF || smaller * (1 - pooled) < OBSERVED_CELL_CUTOFF) {
-        rowDescriptive += b.probabilities[j];
-        continue;
-      }
-      const z = (bOrders / bSize - aOrders / aSize) / Math.sqrt(pooled * (1 - pooled) * inverseSizes);
-      if (alternative === 'greater' ? z > critical : alternative === 'less' ? z < -critical : Math.abs(z) > critical) rowRejection += b.probabilities[j];
+      const bOrders = b.start + j;
+      if (!hasTestableCells(aSize, aOrders, bSize, bOrders)) rowDescriptive += b.probabilities[j];
+      else if (isSignificant(pooledTest(aSize, aOrders, bSize, bOrders, alternative).p, alpha)) rowRejection += b.probabilities[j];
     }
     rejection += a.probabilities[i] * rowRejection;
     descriptiveOnly += a.probabilities[i] * rowDescriptive;
