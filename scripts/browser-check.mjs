@@ -24,11 +24,12 @@ await runBrowserChecks(async b=>{
  assert.equal(await b.count('#readings li'),1);assert.equal(await b.count('#readings img'),0);assert.match(await b.read('#readings'),/not the probability that B is better/);
  const markdown=await b.download('#exportReport','statharrier-report.md');assert.match(markdown,/^# StatHarrier experiment report/);assert.ok(!markdown.includes('<img'));
  const csv=await b.download('#exportCsv','statharrier-results.csv');assert.ok(csv.includes('"\'=SYNTHETIC <img src=x>"'));
- await b.set('#aOrders',2000);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.match(await b.read('#compareStatus'),/conversions between zero and sample size/);
+ await b.set('#aOrders',2000);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.match(await b.read('#compareStatus'),/Control converters must be a whole number from 0 to 1,000/);assert.equal(await b.active(),'aOrders');assert.equal(await b.evaluate('return document.querySelector("#aOrders").getAttribute("aria-invalid")'),'true');
  await b.set('#aOrders',0);await b.set('#bSize',700);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),2);assert.match(await b.read('#bodyRows'),/Descriptive only/);assert.match(await b.read('#bodyRows'),/Allocation mismatch/);assert.match(await b.read('#compareStatus'),/investigate before interpreting/);
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#resultsWrap")).backgroundColor'),'rgb(241, 245, 249)');
  await b.screenshot('comparison-desktop');await b.evaluate('document.querySelector("#resultsWrap").scrollIntoView({block:"center"})');await b.screenshot('comparison-report');await b.viewport(390,844,true);await b.layout(390);await b.screenshot('comparison-mobile');
- assert.ok(await b.evaluate('const e=document.querySelector(".tablewrap");return e.scrollWidth>e.clientWidth'));
+ assert.ok(await b.evaluate('const e=document.querySelector(".tablewrap");return e.scrollWidth<=e.clientWidth+1'),'results must fit a phone without sideways scrolling');
+ await b.viewport(320,640,true);await b.layout(320);await b.viewport(390,844,true);
  await b.click('#tabPlanner');await b.layout(390);await b.click('#tabQuick');
  await b.viewport(1280,900);await b.cdp('Emulation.setEmulatedMedia',{media:'print'});
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#plannerSection")).display'),'none');
@@ -36,6 +37,7 @@ await runBrowserChecks(async b=>{
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".tablewrap")).overflowX'),'visible');
  assert.notEqual(await b.evaluate('return getComputedStyle(document.querySelector("#quickSection")).display'),'none');
  await b.print('comparison');await b.cdp('Emulation.setEmulatedMedia',{media:''});
- await b.click('#bodyRows button');assert.equal(await b.count('#bodyRows tr'),1);
+ await b.click('#bodyRows button');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.evaluate('return document.activeElement.closest("#bodyRows")!==null'),true);
+ assert.match(await b.evaluate('return document.activeElement.getAttribute("aria-label")'),/^Remove =SYNTHETIC/);await b.click('#bodyRows button');assert.equal(await b.active(),'testName');
  console.log('Stats: keyboard navigation, positive/negative counts, local downloads, mobile overflow, print PDF, planner invalidation.');
 });

@@ -4,20 +4,43 @@ import {DIRECTION,TOOL_VERSION,allocationText,confidence,decision,formatP,interp
 const $=id=>document.getElementById(id);
 const results=[];let plan=null;let nextId=1;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const read=id=>{const raw=$(id).value;if(raw.trim()==='')throw Error('Complete all required inputs.');return Number(raw);};
+const FIELD_NAMES={aSize:'Control participants',aOrders:'Control converters',bSize:'Variant participants',bOrders:'Variant converters',comparisonAlpha:'Alpha',comparisonSplit:'Planned variant allocation',baseline:'Baseline conversion',target:'Target conversion',split:'Variant allocation',traffic:'Participants per day',alpha:'Alpha',power:'Target power'};
+// An error tied to one input, so the page can mark it and move focus there.
+function failField(id,message){const error=Error(FIELD_NAMES[id]+' '+message);error.field=id;throw error;}
+const read=id=>{const raw=$(id).value;if(raw.trim()==='')failField(id,'is required.');return Number(raw);};
+function readArm(sizeId,ordersId){
+ const size=read(sizeId),orders=read(ordersId);
+ if(!Number.isSafeInteger(size)||size<1||size>1e9)failField(sizeId,'must be a whole number from 1 to 1 billion.');
+ if(!Number.isSafeInteger(orders)||orders<0||orders>size)failField(ordersId,'must be a whole number from 0 to '+size.toLocaleString()+', the number of participants.');
+ return [size,orders];
+}
+function showStatus(id,text,isError=false){$(id).textContent=text;$(id).classList.toggle('error',isError);}
+let invalidField=null;
+function clearInvalid(){if(!invalidField)return;const {id,describedBy}=invalidField;$(id).removeAttribute('aria-invalid');if(describedBy)$(id).setAttribute('aria-describedby',describedBy);else $(id).removeAttribute('aria-describedby');invalidField=null;}
+function showError(statusId,error){
+ showStatus(statusId,error.message,true);
+ if(!error.field)return;
+ const input=$(error.field),describedBy=input.getAttribute('aria-describedby');
+ invalidField={id:error.field,describedBy};
+ input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',[describedBy,statusId].filter(Boolean).join(' '));input.focus();
+}
 function renderResults(){
  $('resultsWrap').hidden=!results.length;$('emptyHint').hidden=!!results.length;
- $('bodyRows').innerHTML=results.map(r=>'<tr><td class="name">'+esc(r.name)+'<div class="hint">'+r.aOrders.toLocaleString()+'/'+r.aSize.toLocaleString()+' vs '+r.bOrders.toLocaleString()+'/'+r.bSize.toLocaleString()+'</div></td><td>'+ratePair(r).join(' / ')+'</td><td>'+pp(r.lift)+'</td><td>'+pct(r.relativeLift)+'</td><td>'+confidence(r.alpha)+': ['+pp(r.ci[0])+', '+pp(r.ci[1])+']</td><td>'+formatP(r)+'</td><td>'+decision(r)+'<div class="hint">'+esc(DIRECTION[r.alternative])+' · α '+r.alpha+(r.z==null?'':' · z '+r.z.toFixed(3))+'</div><div class="hint allocation-note '+(r.allocation.status==='mismatch'?'allocation-warning':'')+'">'+esc(allocationText(r.allocation))+'</div></td><td class="no-print"><button class="remove-btn" data-id="'+r.id+'">Remove</button></td></tr>').join('');
- $('readings').innerHTML=results.map(r=>'<li><strong>'+esc(r.name)+'</strong> '+esc(interpret(r).join(' '))+'</li>').join('');
- $('bodyRows').querySelectorAll('button[data-id]').forEach(btn=>btn.addEventListener('click',()=>{const idx=results.findIndex(r=>r.id===Number(btn.dataset.id));if(idx>=0){results.splice(idx,1);renderResults();$('compareStatus').textContent='Result removed.';}}));
+ $('bodyRows').innerHTML=results.map(r=>'<tr role="row"><td role="cell" class="name">'+esc(r.name)+'<div class="hint">'+r.aOrders.toLocaleString()+'/'+r.aSize.toLocaleString()+' vs '+r.bOrders.toLocaleString()+'/'+r.bSize.toLocaleString()+'</div></td><td role="cell" data-label="A / B rate">'+ratePair(r).join(' / ')+'</td><td role="cell" data-label="Absolute lift">'+pp(r.lift)+'</td><td role="cell" data-label="Relative lift">'+pct(r.relativeLift)+'</td><td role="cell" data-label="Two-sided CI">'+confidence(r.alpha)+': ['+pp(r.ci[0])+', '+pp(r.ci[1])+']</td><td role="cell" data-label="p-value">'+formatP(r)+'</td><td role="cell" data-label="Test decision">'+decision(r)+'<div class="hint">'+esc(DIRECTION[r.alternative])+' · α '+r.alpha+(r.z==null?'':' · z '+r.z.toFixed(3))+'</div><div class="hint allocation-note '+(r.allocation.status==='mismatch'?'allocation-warning':'')+'">'+esc(allocationText(r.allocation))+'</div></td><td role="cell" class="no-print"><button class="remove-btn" data-id="'+r.id+'" aria-label="Remove '+esc(r.name)+'">Remove</button></td></tr>').join('');
+ $('readings').innerHTML=results.map(r=>'<li><strong>'+esc(r.name)+':</strong> '+esc(interpret(r).join(' '))+'</li>').join('');
+ $('bodyRows').querySelectorAll('button[data-id]').forEach(btn=>btn.addEventListener('click',()=>{const idx=results.findIndex(r=>r.id===Number(btn.dataset.id));if(idx>=0){results.splice(idx,1);renderResults();showStatus('compareStatus','Result removed.');
+ // The pressed button is gone, so keep keyboard users near where they were.
+ const left=$('bodyRows').querySelectorAll('button[data-id]');(left[Math.min(idx,left.length-1)]??$('testName')).focus();}}));
 }
-$('comparison').addEventListener('submit',e=>{e.preventDefault();try{
+$('comparison').addEventListener('submit',e=>{e.preventDefault();clearInvalid();try{
  const name=$('testName').value.trim().slice(0,120)||'Experiment '+nextId;
- const r=compareProportions({aSize:read('aSize'),aOrders:read('aOrders'),bSize:read('bSize'),bOrders:read('bOrders'),alpha:read('comparisonAlpha'),alternative:$('comparisonAlternative').value,variantShare:$('comparisonSplit').value.trim()===''?null:read('comparisonSplit')/100});
+ const [aSize,aOrders]=readArm('aSize','aOrders'),[bSize,bOrders]=readArm('bSize','bOrders');
+ const r=compareProportions({aSize,aOrders,bSize,bOrders,alpha:read('comparisonAlpha'),alternative:$('comparisonAlternative').value,variantShare:$('comparisonSplit').value.trim()===''?null:read('comparisonSplit')/100});
  if(results.length>=100)throw Error('Maximum 100 results per session.');
  results.push({id:nextId++,name,...r});renderResults();
- $('compareStatus').textContent=r.allocation.status==='mismatch'?'Allocation mismatch — investigate before interpreting this result. '+(r.reason||''):r.reason||'Result added. Review the interval, assumptions and test decision.';
- }catch(err){$('compareStatus').textContent=err.message;}});
+ const mismatch=r.allocation.status==='mismatch';
+ showStatus('compareStatus',mismatch?'Result added. Allocation mismatch — investigate before interpreting this result. '+(r.reason||''):'Result added. '+(r.reason||'Review the interval, assumptions and test decision.'),mismatch);
+ }catch(err){showError('compareStatus',err);}});
 function describePlanCheck(p){
  const c=p.finiteSample,parts=[];
  if(c.status==='enumerated'){
@@ -29,10 +52,10 @@ function describePlanCheck(p){
  if(p.sizeDrivenBy==='minimum-cells')parts.push('The sample size here is set by the 20-observation minimum per outcome, not by the power target, so it may be larger than you need.');
  return parts.join(' ');
 }
-function invalidatePlan(){plan=null;$('planResult').hidden=true;$('plannerError').textContent='Inputs changed; calculate again.';}
+function invalidatePlan(){const had=plan!==null;plan=null;$('planResult').hidden=true;if(had)showStatus('plannerError','Inputs changed; calculate again.');}
 $('planner').addEventListener('input',invalidatePlan);
 $('planner').addEventListener('change',invalidatePlan);
-$('planner').addEventListener('submit',e=>{e.preventDefault();invalidatePlan();try{
+$('planner').addEventListener('submit',e=>{e.preventDefault();clearInvalid();invalidatePlan();try{
  plan=planSample({aRate:read('baseline')/100,bRate:read('target')/100,variantShare:read('split')/100,dailyTraffic:read('traffic'),alpha:read('alpha'),power:read('power')/100,alternative:$('planAlternative').value});
  plan.finiteSample=checkPlan(plan);
  $('planMetrics').replaceChildren();
@@ -41,8 +64,8 @@ $('planner').addEventListener('submit',e=>{e.preventDefault();invalidatePlan();t
  }
  $('planExplanation').textContent=pct(plan.aRate)+' → '+pct(plan.bRate)+' ('+pp(plan.absoluteEffect)+'); '+pct(plan.variantShare)+' to variant, '+plan.dailyTraffic.toLocaleString()+' eligible/day, α '+plan.alpha+', target power '+pct(plan.power)+', '+DIRECTION[plan.alternative]+'. Approximate fixed-horizon design (minimum modeled cell '+plan.minimumExpectedCells.toFixed(1)+'); actual power may differ. This is not a stopping rule.';
  $('planCheck').textContent=describePlanCheck(plan);
- $('plannerError').textContent='';$('planResult').hidden=false;
- }catch(err){$('plannerError').textContent=err.message;}});
+ showStatus('plannerError','');$('planResult').hidden=false;
+ }catch(err){showError('plannerError',err);}});
 function save(name,content,mime){const url=URL.createObjectURL(new Blob([content],{type:mime})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 const now=()=>new Date().toISOString();
 $('exportJson').addEventListener('click',()=>save('statharrier-results.json',JSON.stringify(resultsDocument(results,now()),null,2),'application/json'));

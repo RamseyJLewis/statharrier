@@ -73,13 +73,15 @@
   }
   .math-toggle-btn { height: 28px; padding: 0 8px; font-size: 12px; }
   [hidden] { display: none !important; }
-  .remove-btn { border: none; height: auto; background: none; color: var(--text-muted); cursor: pointer; font-size: 14px; }
+  .remove-btn { border: none; height: auto; min-height: 32px; padding: 0 8px; margin: -8px 0 0 -8px; background: none; color: var(--text-muted); cursor: pointer; font-size: 14px; text-decoration: underline; }
+  summary { padding: 8px 0; }
+  [aria-invalid="true"] { border-color: var(--text-danger) !important; border-width: 2px !important; }
 
   .brand { font: 600 12px/1.5 var(--font-mono); letter-spacing: .1em; color: #a5d8ef; }
   .brand span { color: var(--text-muted); font-weight: 400; }
   .tablewrap table { min-width: 1040px; }
   td, th { font-variant-numeric: tabular-nums; }
-  #plannerError { color: var(--text-danger); margin: 0 0 12px; }
+  #plannerError { margin: 0 0 12px; }
   @media (max-width: 620px) {
     body { padding: 12px; } #page { padding: 16px; }
     .toolbar { flex-wrap: wrap; } .toolbar button { flex: 1 1 42%; }
@@ -106,7 +108,7 @@
   }
 
   .button-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:1rem}.button-row button{padding:0 14px}
-  .error{color:var(--text-danger);font-size:14px}.result-summary{padding:1rem;border:1px solid var(--border);background:var(--surface-1);margin-top:1rem;overflow-wrap:anywhere}
+  .status{color:var(--text-secondary);font-size:14px}.status.error{color:var(--text-danger)}.result-summary{padding:1rem;border:1px solid var(--border);background:var(--surface-1);margin-top:1rem;overflow-wrap:anywhere}
   .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px}.metric-grid dl{margin:0}.metric-grid dt{font-size:12px;color:var(--text-muted)}.metric-grid dd{margin:4px 0 0;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
   .details-note{font-size:13px;color:var(--text-secondary)}.details-note summary{cursor:pointer;color:var(--text-primary)}
   .tablewrap:focus-visible{outline:2px solid var(--signal)} input,select{min-width:0} .name{max-width:180px;overflow-wrap:anywhere}
@@ -135,6 +137,18 @@
     #resultsWrap h3{color:var(--text-primary)} #resultsWrap .tablewrap{padding-bottom:8px}
     #planResult .metric-grid dd{font-size:26px;letter-spacing:-.02em}
   }
+  /* Narrow screens: one labelled block per result instead of a sideways-scrolling table. */
+  @media screen and (max-width:760px){
+    .tablewrap{overflow:visible} .tablewrap table{min-width:0}
+    #resultsTable,#resultsTable tbody,#resultsTable tr,#resultsTable td{display:block}
+    #resultsTable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    #resultsTable tr{padding:10px 0 14px;border-bottom:1px solid var(--border-strong)}
+    #resultsTable td{position:relative;border:0;padding:5px 0 5px 42%;font-size:14px;overflow-wrap:anywhere}
+    #resultsTable td::before{content:attr(data-label);position:absolute;left:0;width:38%;color:var(--text-secondary);font-size:13px}
+    #resultsTable td.name{max-width:none;padding-left:0;font-size:16px;font-weight:600} #resultsTable td.name .hint{font-weight:400}
+    #resultsTable td.name::before,#resultsTable td:last-child::before{content:none} #resultsTable td:last-child{padding-left:0}
+    .remove-btn{min-height:44px;margin:0 0 0 -8px}
+  }
   @media print{.brand-mark{background:#101820;print-color-adjust:exact}}
 
 /* Harrier CX 0.3.0 local brand artwork. */
@@ -149,7 +163,7 @@
 <div class="brand"><img class="hx-brand-mark" src="./harrier-mark.png" width="34" height="34" alt=""> HARRIER CX <span> / EXPERIMENTATION</span></div>
 <h1 class="hx-product-title"><img class="hx-product-mark" src="./product-mark.png" width="48" height="48" alt="">StatHarrier</h1>
 <p class="subtitle">Compare binary conversion rates and plan a fixed-horizon experiment. Reference-tested preview; not a sequential or multiple-comparison method.</p>
-<div class="toolbar no-print" aria-label="Calculator views">
+<div class="toolbar no-print" role="group" aria-label="Calculator views">
 <button id="tabQuick" class="active" aria-pressed="true">Compare results</button><button id="tabPlanner" aria-pressed="false">Power &amp; sample size</button><button id="printBtn" class="print-btn">Print / save PDF</button>
 </div>
 <section id="quickSection" aria-labelledby="quickTitle">
@@ -164,11 +178,11 @@
 <div class="grid2"><div><label for="comparisonAlpha">Alpha</label><input type="number" required id="comparisonAlpha" value="0.05" min="0.0001" max="0.2" step="any"></div><div><label for="comparisonAlternative">Pre-specified alternative</label><select id="comparisonAlternative"><option value="two-sided">Two-sided: A ≠ B</option><option value="greater">One-sided: B &gt; A</option><option value="less">One-sided: B &lt; A</option></select></div></div>
 <div class="field"><label for="comparisonSplit">Planned variant allocation (%) — optional</label><input type="number" id="comparisonSplit" min="5" max="95" step="any" aria-describedby="allocationHint" placeholder="e.g. 50"><p id="allocationHint" class="hint">Enter the pre-specified split only for a fixed-allocation experiment. A mismatch at α = 0.01 is a diagnostic, not a conversion effect.</p></div>
 <button id="addBtn" style="width:100%" type="submit">Add experiment result</button>
-<p class="error" id="compareStatus" role="status"></p>
+<p class="status" id="compareStatus" role="status"></p>
 </form>
 <p id="emptyHint" class="hint">Results appear here after you add an experiment.</p>
 <div id="resultsWrap" hidden>
-<div class="tablewrap" tabindex="0" role="region" aria-label="Experiment results table"><table id="resultsTable"><thead><tr><th scope="col">Experiment</th><th scope="col">A / B rate</th><th scope="col">Absolute lift (pp)</th><th scope="col">Relative lift</th><th scope="col">Two-sided CI (pp)</th><th scope="col">p-value</th><th scope="col">Test decision</th><th scope="col" class="no-print">Action</th></tr></thead><tbody id="bodyRows"></tbody></table></div>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Experiment results table"><table id="resultsTable" role="table"><thead role="rowgroup"><tr role="row"><th scope="col">Experiment</th><th scope="col">A / B rate</th><th scope="col">Absolute lift (pp)</th><th scope="col">Relative lift</th><th scope="col">Two-sided CI (pp)</th><th scope="col">p-value</th><th scope="col">Test decision</th><th scope="col" class="no-print">Action</th></tr></thead><tbody id="bodyRows" role="rowgroup"></tbody></table></div>
 <h3 id="readingsTitle">What these results say</h3><ul id="readings" aria-labelledby="readingsTitle"></ul>
 <div class="button-row no-print"><button id="exportReport">Export report (Markdown)</button><button id="exportJson">Export JSON</button><button id="exportCsv">Export CSV</button></div>
 </div>
@@ -182,8 +196,8 @@
 <div class="grid2"><div><label for="alpha">Alpha</label><input required id="alpha" type="number" min="0.0001" max="0.2" step="any" value="0.05"></div><div><label for="power">Target power (%)</label><input required id="power" type="number" min="50" max="99" step="any" value="80"></div></div>
 <label for="planAlternative">Pre-specified alternative</label><select id="planAlternative"><option value="two-sided">Two-sided: A ≠ B</option><option value="greater">One-sided: B &gt; A</option><option value="less">One-sided: B &lt; A</option></select>
 </div><button id="planBtn" style="width:100%" type="submit">Calculate sample size</button></form>
-<p id="plannerError" class="error" role="status"></p>
-<div id="planResult" class="result-summary" hidden aria-live="polite"><div id="planMetrics" class="metric-grid"></div><p id="planExplanation" class="hint"></p><p id="planCheck" class="hint"></p><button id="exportPlan" class="no-print">Export plan JSON</button></div>
+<p id="plannerError" class="status" role="status"></p>
+<div id="planResult" class="result-summary" hidden aria-live="polite"><div id="planMetrics" class="metric-grid"></div><p id="planExplanation" class="hint"></p><p id="planCheck" class="hint"></p><div class="button-row no-print"><button id="exportPlan">Export plan JSON</button></div></div>
 <details class="details-note"><summary>Planning method and limitations</summary><p>Normal approximation using pooled variance under the null and unpooled variance under the specified alternative, with conservative integer rounding and at least 20 expected observations per success/failure cell under both modeled hypotheses. This planning guard reduces the risk of sparse observed results; it does not provide exact power or guarantee eligibility. The approximate power can differ from the finite-sample probability of a significant result, so the enumerated power is shown beside it whenever the plan is small enough to compute. Enumeration assumes independent binomial outcomes at exactly the entered rates. It is a numerical sum, not an exact test or a guarantee. The z-test itself is approximate: its false-positive rate can be above or below alpha, most noticeably with one-sided tests, small alpha, few conversions or very uneven splits. Estimated duration is time to satisfy both arms; it is not a stopping rule or a guarantee. Allow for full business cycles, ramp, exclusions, lost observations and pre-specified decision rules.</p></details>
 </section>
 </main><script type="module" src="./app.mjs"></script></body></html>
