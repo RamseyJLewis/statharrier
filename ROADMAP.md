@@ -68,3 +68,8 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 ## Sprint 12 — Harrier CX brand and README
 - [x] Positioning, tagline and description from the owner-requested brand refresh (PR #10) now lead the README and the page. The method and limits sections are kept.
 - [x] The README lists the technology this branch really uses, and tests compare it with the repository.
+
+## Sprint 14 — Safari
+- [x] The cross-browser script can run in Safari, in its own workflow so that a missing macOS runner does not block the main checks.
+- [x] A plan file the browser cannot read gives a useful message.
+- [ ] Safari passes. It could not read a saved plan back in CI, and GitHub has not supplied a macOS runner for the runs that would show why.

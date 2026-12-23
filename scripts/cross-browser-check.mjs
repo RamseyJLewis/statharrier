@@ -106,25 +106,25 @@ try {
   const plan = JSON.parse(await download('#exportPlan', 'statharrier-plan.json'));
   assert.equal(plan.aSize, 3841); assert.equal(plan.finiteSample.status, 'enumerated');
 
-  // TEMPORARY: compare where a file is and how the page reads it.
-  if (browser === 'safari') {
-    const saved = await readFile(join(downloads, 'statharrier-plan.json'));
-    const places = { downloaded: join(downloads, 'statharrier-plan.json'), downloadsCopy: join(downloads, 'copy.json'), tmp: join(tmp, 'copy.json'), workspace: join(process.cwd(), 'copy.json'), home: join(homedir(), 'copy.json') };
-    for (const [place, path] of Object.entries(places)) {
-      if (place !== 'downloaded') await writeFile(path, saved);
-      await run('document.querySelector("#probe")?.remove(); const i = document.createElement("input"); i.type = "file"; i.id = "probe"; document.body.prepend(i)');
-      await command('POST', `${session}/element/${await element('#probe')}/value`, { text: path });
-      const result = await command('POST', session + '/execute/async', { script: `const done = arguments[arguments.length - 1], f = document.querySelector("#probe").files[0]; (async () => { const out = { size: f?.size }; try { out.text = (await f.text()).length } catch (e) { out.text = e.name + ": " + e.message } out.reader = await new Promise(r => { const x = new FileReader(); x.onload = () => r(x.result.length); x.onerror = () => r(x.error.name); x.readAsText(f) }); done(out) })()`, args: [] }).catch(error => error.message);
-      console.log('PROBE', place, JSON.stringify(result));
-    }
-    await run('document.querySelector("#probe").remove()');
-  }
   // Load the plan file just saved.
   await click('#tabQuick');
-  await command('POST', `${session}/element/${await element('#planFile')}/value`, { text: join(downloads, 'statharrier-plan.json') });
-  for (let i = 0; i < 100 && await run('return document.querySelector("#linkedPlan").hidden'); i++) await pause(100);
-  const loaded = await run('const input = document.querySelector("#planFile"); return { shown: !document.querySelector("#linkedPlan").hidden, files: [...input.files].map(file => [file.name, file.size]), status: document.querySelector("#planFileStatus").textContent }');
-  assert.ok(loaded.shown, 'The saved plan did not load: ' + JSON.stringify(loaded));
+  const loadPlan = async path => {
+    await run('document.querySelector("#planFileStatus").textContent = ""');
+    await command('POST', `${session}/element/${await element('#planFile')}/value`, { text: path });
+    for (let i = 0; i < 60; i++) {
+      const { shown, status } = await run('return { shown: !document.querySelector("#linkedPlan").hidden, status: document.querySelector("#planFileStatus").textContent }');
+      if (shown) return 'loaded';
+      if (status) return status;
+      await pause(100);
+    }
+    return 'nothing happened';
+  };
+  const saved = join(downloads, 'statharrier-plan.json'), result = await loadPlan(saved);
+  if (result !== 'loaded') {
+    // Say whether only the Downloads folder is the problem. This still fails either way.
+    const copy = join(tmp, 'copy.json'); await writeFile(copy, await readFile(saved));
+    throw Error(`The saved plan did not load: ${result} The same file from another folder: ${await loadPlan(copy)}`);
+  }
   assert.match(await text('#linkedPlanText'), /3,841 control/);
   for (const [id, value] of Object.entries({ testName: 'Synthetic <b>', aSize: 1000, aOrders: 100, bSize: 1000, bOrders: 130, comparisonSplit: 50 })) await type('#' + id, value);
   await click('#addBtn');

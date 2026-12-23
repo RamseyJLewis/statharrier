@@ -25,7 +25,7 @@ Sparse samples, early stopping, repeated observations and multiple comparisons c
 
 - **App:** HTML, CSS and JavaScript, as native browser modules. No framework, bundler or runtime dependencies.
 - **Build and tests:** Node.js 24 and its built-in test runner. There are no packages to install.
-- **Browser checks:** Chrome, Firefox and Safari through WebDriver, using the browsers already on the CI runner.
+- **Browser checks:** Chrome and Firefox through WebDriver, using the browsers already on the CI runner. A Safari check exists but has not passed yet.
 - **Numerical references:** Python with SciPy 1.17.0, used offline to make the checked-in fixtures. CI does not need Python.
 - **CI:** GitHub Actions.
 

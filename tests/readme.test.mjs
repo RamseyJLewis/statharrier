@@ -16,7 +16,7 @@ test('README and page share the brand line, and neither hides that this is a pre
 test('the technology the README lists is what the repository uses', () => {
   assert.ok(!existsSync(new URL('package.json', root)), 'README says there are no packages to install');
   assert.match(readme, /Node\.js 24/); assert.match(workflow, /node-version: '24'/);
-  assert.match(readme, /Chrome, Firefox and Safari/); assert.match(workflow, /browser-check\.mjs/); for (const name of ['firefox', 'safari']) assert.ok(workflow.includes('cross-browser-check.mjs ' + name));
+  assert.match(readme, /Chrome and Firefox through WebDriver/); assert.match(workflow, /browser-check\.mjs/); for (const name of ['firefox', 'safari']) assert.ok(workflow.includes('cross-browser-check.mjs ' + name));
   for (const name of readdirSync(new URL('tests/fixtures/', root))) assert.equal(JSON.parse(read('tests/fixtures/' + name)).generator, 'SciPy 1.17.0', name);
   for (const name of ['app.mjs', 'stats-core.mjs', 'finite-sample.mjs', 'report.mjs', 'plan-link.mjs']) assert.doesNotMatch(read(name), /^import .* from '(?!\.\/)/m, name + ' must import only local modules');
 });
