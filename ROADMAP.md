@@ -33,3 +33,7 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 ## Sprint 5 — Harrier CX precision design language
 - Owner-approved graphite/glacier identity, shared wing emblem, independent product accent and legible bright actions. Stats reports use light reading surfaces. No runtime imports, dependencies, telemetry, changes to statistical/rule/model logic, or vendor integrations.
 - Re-run unit, preview packaging and loopback browser checks; review screenshots and print where applicable. Existing private hosted versions remain unchanged until explicitly updated after review.
+
+
+## Sprint 6 — independent numerical review and conservative planning guard
+108 additional SciPy comparisons, 45 independent approximate-power calculations and 10 finite-sample enumerations for five paired old/revised plans exposed a small-sample underpower risk from observed sparse exclusions. Method v2 increases the modeled planning minimum to 20 expected observations in each success/failure cell while keeping the comparison engine's observed five-cell cutoff. Modeled power remains approximate, and the new guard may produce larger plans. See [numerical review](docs/NUMERICAL-REVIEW-2026-12-23.md). Local suite: 19 passed. Human statistics sign-off and real-browser/assistive-technology/print review remain open; no deployment.
