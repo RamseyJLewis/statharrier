@@ -37,6 +37,7 @@ Each gate closes on its own. Passing one does not imply another.
 
 ## Tester script (about 15 minutes, made-up numbers only)
 
+0. **First look.** Open the page and choose "Uneven assignment" under the examples. In your own words, what is the page warning you about? Then remove the result.
 1. **Compare.** Control 1,000 participants and 100 converters, variant 1,000 and 130, planned allocation 50. Expect a lift of 3.00 pp, an interval of 0.20 to 5.81 pp, p 0.0355 and "Reject equality".
 2. **Explain it.** In your own words, what does the result tell you? What does it not tell you?
 3. **Sparse data.** Change control converters to 0. Expect "Descriptive only" and no p-value.

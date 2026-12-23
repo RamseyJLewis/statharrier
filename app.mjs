@@ -1,9 +1,10 @@
 import {compareProportions,planSample,resultsCsv,smallestDetectableChange} from './stats-core.mjs';
 import {checkPlan} from './finite-sample.mjs';
+import {EXAMPLES,EXAMPLE_SETTINGS} from './examples.mjs';
 import {MAX_PLAN_FILE_BYTES,checkAgainstPlan,readPlanFile} from './plan-link.mjs';
 import {DIRECTION,TOOL_VERSION,allocationText,confidence,decision,formatP,interpret,pct,pp,ratePair,resultsDocument,resultsMarkdown} from './report.mjs';
 const $=id=>document.getElementById(id);
-const results=[];let plan=null;let nextId=1;
+const results=[];let plan=null;let linkedPlan=null;let nextId=1;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const FIELD_NAMES={aSize:'Control participants',aOrders:'Control converters',bSize:'Variant participants',bOrders:'Variant converters',comparisonAlpha:'Alpha',comparisonSplit:'Planned variant allocation',baseline:'Baseline conversion',target:'Target conversion',split:'Variant allocation',traffic:'Participants per day',alpha:'Alpha',power:'Target power'};
 // An error tied to one input, so the page can mark it and move focus there.
@@ -26,7 +27,7 @@ function showError(statusId,error){
  input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',[describedBy,statusId].filter(Boolean).join(' '));input.focus();
 }
 function renderResults(){
- $('resultsWrap').hidden=!results.length;$('emptyHint').hidden=!!results.length;
+ $('resultsWrap').hidden=!results.length;$('emptyHint').hidden=!!results.length;showExamples();
  $('bodyRows').innerHTML=results.map(r=>'<tr role="row"><td role="cell" class="name">'+esc(r.name)+'<div class="hint">'+r.aOrders.toLocaleString()+'/'+r.aSize.toLocaleString()+' vs '+r.bOrders.toLocaleString()+'/'+r.bSize.toLocaleString()+'</div></td><td role="cell" data-label="A / B rate">'+ratePair(r).join(' / ')+'</td><td role="cell" data-label="Absolute lift">'+pp(r.lift)+'</td><td role="cell" data-label="Relative lift">'+pct(r.relativeLift)+'</td><td role="cell" data-label="Two-sided CI">'+confidence(r.alpha)+': ['+pp(r.ci[0])+', '+pp(r.ci[1])+']</td><td role="cell" data-label="p-value">'+formatP(r)+'</td><td role="cell" data-label="Test decision">'+decision(r)+'<div class="hint">'+esc(DIRECTION[r.alternative])+' · α '+r.alpha+(r.z==null?'':' · z '+r.z.toFixed(3))+'</div><div class="hint allocation-note '+(r.allocation.status==='mismatch'?'allocation-warning':'')+'">'+esc(allocationText(r.allocation))+'</div></td><td role="cell" class="no-print"><button class="remove-btn" data-id="'+r.id+'" aria-label="Remove '+esc(r.name)+'">Remove</button></td></tr>').join('');
  $('readings').innerHTML=results.map(r=>'<li><strong>'+esc(r.name)+':</strong> '+esc(interpret(r).join(' '))+'</li>').join('');
  $('bodyRows').querySelectorAll('button[data-id]').forEach(btn=>btn.addEventListener('click',()=>{const idx=results.findIndex(r=>r.id===Number(btn.dataset.id));if(idx>=0){results.splice(idx,1);renderResults();showStatus('compareStatus','Result removed.');
@@ -43,10 +44,25 @@ $('comparison').addEventListener('submit',e=>{e.preventDefault();clearInvalid();
  const mismatch=r.allocation.status==='mismatch',early=r.planCheck?.status==='early';
  showStatus('compareStatus',mismatch?'Result added. Allocation mismatch — investigate before interpreting this result. '+(r.reason||''):'Result added. '+(early?'This is an early look: the planned total has not been reached. ':'')+(r.reason||'Review the interval, assumptions and test decision.'),mismatch||early);
  }catch(err){showError('compareStatus',err);}});
+// Examples are offered only on an untouched page, so they never overwrite someone's numbers.
+const ENTRY_FIELDS=['testName','aSize','aOrders','bSize','bOrders'];
+function showExamples(){$('examples').hidden=results.length>0||linkedPlan!==null||ENTRY_FIELDS.some(id=>$(id).value!=='');}
+function runExample(example){
+ // The example's settings must not carry over to the next, real result.
+ const settings=['comparisonAlpha','comparisonAlternative','comparisonSplit'].map(id=>[id,$(id).value]);
+ for(const id of ['aSize','aOrders','bSize','bOrders'])$(id).value=String(example[id]);
+ $('testName').value=example.name;$('comparisonAlpha').value=String(EXAMPLE_SETTINGS.alpha);$('comparisonAlternative').value=EXAMPLE_SETTINGS.alternative;$('comparisonSplit').value=String(EXAMPLE_SETTINGS.split);
+ $('comparison').requestSubmit();
+ for(const id of ENTRY_FIELDS)$(id).value='';
+ for(const [id,value] of settings)$(id).value=value;
+ $('readingsTitle').focus();
+}
+$('exampleButtons').innerHTML=EXAMPLES.map(e=>'<button type="button" data-example="'+e.id+'">'+esc(e.label)+'</button>').join('');
+$('exampleButtons').querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>runExample(EXAMPLES.find(e=>e.id===button.dataset.example))));
+$('comparison').addEventListener('input',showExamples);
 // Results added while a plan is linked are checked against it.
-let linkedPlan=null;
 function linkPlan(next){
- linkedPlan=next;$('linkedPlan').hidden=!next;$('planFileField').hidden=!!next;
+ linkedPlan=next;$('linkedPlan').hidden=!next;$('planFileField').hidden=!!next;showExamples();
  if(!next)return;
  $('comparisonAlpha').value=String(next.alpha);$('comparisonAlternative').value=next.alternative;$('comparisonSplit').value=String(Number((100*next.variantShare).toFixed(6)));
  $('linkedPlanText').textContent='Checking new results against your plan: '+next.aSize.toLocaleString()+' control and '+next.bSize.toLocaleString()+' variant participants, '+pct(next.aRate)+' → '+pct(next.bRate)+', α '+next.alpha+', '+DIRECTION[next.alternative]+'. Alpha, alternative and allocation are filled in for you.';

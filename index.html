@@ -121,6 +121,7 @@
 
   #detectable h3{margin:20px 0 4px;font-size:17px} #detectableTable{max-width:640px} #detectableTable th[scope=row]{color:var(--text-primary);font-weight:600} #detectableTable td,#detectableTable th{vertical-align:top;overflow-wrap:anywhere} #detectableTable .hint{margin:2px 0 0;font-weight:400}
 
+  #examples .button-row{margin-top:0} #readingsTitle:focus{outline-offset:4px}
   .plan-text{margin:0 0 10px;font-size:14px;line-height:1.5} .small-button{height:36px;padding:0 12px} #planFileStatus{margin:8px 0 0} #planFileStatus:empty{display:none} input[type=file]{max-width:100%;color:var(--text-primary);font:inherit;font-size:14px;min-height:32px}
 
   /* Harrier CX 0.2.0: the light report is a distinct reading surface. */
@@ -177,6 +178,7 @@
 <section id="quickSection" aria-labelledby="quickTitle">
 <h2 id="quickTitle">Experiment results</h2>
 <p class="desc">Enter independent participants and unique converters, not repeat orders. Choose the alternative and alpha before the experiment. The interval is two-sided even when the test is directional.</p>
+<div id="examples" class="card no-print"><p class="title" id="examplesTitle">New here? Try a made-up example</p><div id="exampleButtons" class="button-row" role="group" aria-labelledby="examplesTitle"></div></div>
 <div class="card no-print"><div id="planFileField"><label for="planFile">Load a saved plan (optional)</label><input type="file" id="planFile" accept="application/json,.json" aria-describedby="planFileHint"><p id="planFileHint" class="hint">Fills in your settings and compares the result with the plan. StatHarrier can't confirm when a plan was made or whether it was changed. The file stays on this device.</p></div>
 <div id="linkedPlan" tabindex="-1" role="group" aria-label="Linked plan" hidden><p id="linkedPlanText" class="plan-text"></p><button id="clearPlan" type="button" class="small-button">Remove plan</button></div>
 <p id="planFileStatus" class="status" role="status"></p></div>
@@ -194,7 +196,7 @@
 <p id="emptyHint" class="hint">Results appear here after you add an experiment.</p>
 <div id="resultsWrap" hidden>
 <div class="tablewrap" tabindex="0" role="region" aria-label="Experiment results table"><table id="resultsTable" role="table"><thead role="rowgroup"><tr role="row"><th scope="col">Experiment</th><th scope="col">A / B rate</th><th scope="col">Absolute lift (pp)</th><th scope="col">Relative lift</th><th scope="col">Two-sided CI (pp)</th><th scope="col">p-value</th><th scope="col">Test decision</th><th scope="col" class="no-print">Action</th></tr></thead><tbody id="bodyRows" role="rowgroup"></tbody></table></div>
-<h3 id="readingsTitle">What these results say</h3><ul id="readings" aria-labelledby="readingsTitle"></ul>
+<h3 id="readingsTitle" tabindex="-1">What these results say</h3><ul id="readings" aria-labelledby="readingsTitle"></ul>
 <div class="button-row no-print"><button id="exportReport">Export report (Markdown)</button><button id="exportJson">Export JSON</button><button id="exportCsv">Export CSV</button></div>
 </div>
 <details class="details-note"><summary>Method and interpretation</summary><p>Two-proportion z-test with pooled null variance; Newcombe difference interval from Wilson score bounds. Sparse observed or null-expected cells: descriptive results and interval only; no normal p-value. A zero baseline makes relative lift undefined. The interval is two-sided and need not agree exactly with the separate z-test. No adjustment for peeking, multiplicity or clustering. Optional sample ratio mismatch (SRM) diagnostic uses Pearson chi-square with one degree of freedom and α = 0.01; expected assignment counts must be at least 5. Investigate flagged mismatches before interpreting outcomes. A non-flagged check does not establish valid randomization. Not rejecting the null does not prove equality.</p></details>

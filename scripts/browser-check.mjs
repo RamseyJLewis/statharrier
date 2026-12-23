@@ -4,6 +4,10 @@ await runBrowserChecks(async b=>{
  assert.ok(await b.evaluate('return document.images.length > 0 && [...document.images].every(i=>i.complete && i.naturalWidth>0 && i.getAttribute("alt")==="")'));
  assert.ok(await b.evaluate('return document.querySelector("link[rel=icon]")?.getAttribute("href")?.endsWith(".png") === true'));
  assert.equal(await b.hidden('#plannerSection'),true);
+ // First visit: an example gives a result, moves focus to its reading and leaves the form clean.
+ await b.set('#comparisonAlpha','.1');await b.click('[data-example=uneven]');assert.deepEqual(await b.evaluate('return ["#comparisonAlpha","#comparisonSplit"].map(s=>document.querySelector(s).value)'),['.1',''],'example settings must not carry over');await b.set('#comparisonAlpha','.05');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.active(),'readingsTitle');assert.match(await b.read('#readings'),/Check assignment first/);assert.equal(await b.hidden('#examples'),true);assert.equal(await b.evaluate('return document.querySelector("#aSize").value'),'');
+ await b.click('#bodyRows button');assert.equal(await b.hidden('#examples'),false);
+ await b.set('#aSize',5);assert.equal(await b.hidden('#examples'),true,'examples must not overwrite typed numbers');await b.set('#aSize','');
  // Real keyboard moves from the first view to the second and activates it.
  await b.focus('#tabQuick');await b.keyboard('\uE004');assert.equal(await b.active(),'tabPlanner');
  await b.keyboard('\uE007');assert.equal(await b.hidden('#plannerSection'),false);
