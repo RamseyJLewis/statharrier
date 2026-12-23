@@ -117,6 +117,8 @@
 
   #readings{padding-left:1.2rem;font-size:14px;line-height:1.55;max-width:80ch} #readings li{margin-bottom:10px;overflow-wrap:anywhere;break-inside:avoid}
 
+  #detectable h3{margin:20px 0 4px;font-size:17px} #detectableTable{max-width:640px} #detectableTable th[scope=row]{color:var(--text-primary);font-weight:600} #detectableTable td,#detectableTable th{vertical-align:top;overflow-wrap:anywhere} #detectableTable .hint{margin:2px 0 0;font-weight:400}
+
   /* Harrier CX 0.2.0: the light report is a distinct reading surface. */
   .brand{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:var(--text-primary);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px}
   .brand-mark{display:inline-block;width:29px;height:22px;background:#a5d8ef;clip-path:polygon(0 0, 48% 29%, 50% 12%, 52% 29%, 100% 0, 82% 45%, 60% 61%, 50% 100%, 40% 61%, 18% 45%);flex-shrink:0}
@@ -149,6 +151,7 @@
     #resultsTable td.name::before,#resultsTable td:last-child::before{content:none} #resultsTable td:last-child{padding-left:0}
     .remove-btn{min-height:44px;margin:0 0 0 -8px}
   }
+  @media print{#detectable h3{margin-top:10px} #detectableTable{margin-top:4px} #detectableTable td,#detectableTable th{padding:3px 6px} #detectableTable .hint{display:inline;margin-left:8px;font-size:inherit}}
   @media print{.brand-mark{background:#101820;print-color-adjust:exact}}
 
 /* Harrier CX 0.3.0 local brand artwork. */
@@ -197,7 +200,9 @@
 <label for="planAlternative">Pre-specified alternative</label><select id="planAlternative"><option value="two-sided">Two-sided: A ≠ B</option><option value="greater">One-sided: B &gt; A</option><option value="less">One-sided: B &lt; A</option></select>
 </div><button id="planBtn" style="width:100%" type="submit">Calculate sample size</button></form>
 <p id="plannerError" class="status" role="status"></p>
-<div id="planResult" class="result-summary" hidden aria-live="polite"><div id="planMetrics" class="metric-grid"></div><p id="planExplanation" class="hint"></p><p id="planCheck" class="hint"></p><div class="button-row no-print"><button id="exportPlan">Export plan JSON</button></div></div>
+<div id="planResult" class="result-summary" hidden aria-live="polite"><div id="planMetrics" class="metric-grid"></div><p id="planExplanation" class="hint"></p><p id="planCheck" class="hint"></p>
+<div id="detectable" hidden><h3 id="detectableTitle">Smallest change you could detect, by run time</h3><p class="hint">Same baseline, traffic, split, alpha and target power, in the direction of your target. Choose a run time before you start. Approximate, and not a reason to stop early.</p>
+<table id="detectableTable" aria-labelledby="detectableTitle"><thead><tr><th scope="col">Run time</th><th scope="col">Variant rate</th><th scope="col">Change</th></tr></thead><tbody id="detectableRows"></tbody></table></div><div class="button-row no-print"><button id="exportPlan">Export plan JSON</button></div></div>
 <details class="details-note"><summary>Planning method and limitations</summary><p>Normal approximation using pooled variance under the null and unpooled variance under the specified alternative, with conservative integer rounding and at least 20 expected observations per success/failure cell under both modeled hypotheses. This planning guard reduces the risk of sparse observed results; it does not provide exact power or guarantee eligibility. The approximate power can differ from the finite-sample probability of a significant result, so the enumerated power is shown beside it whenever the plan is small enough to compute. Enumeration assumes independent binomial outcomes at exactly the entered rates. It is a numerical sum, not an exact test or a guarantee. The z-test itself is approximate: its false-positive rate can be above or below alpha, most noticeably with one-sided tests, small alpha, few conversions or very uneven splits. Estimated duration is time to satisfy both arms; it is not a stopping rule or a guarantee. Allow for full business cycles, ramp, exclusions, lost observations and pre-specified decision rules.</p></details>
 </section>
 </main><script type="module" src="./app.mjs"></script></body></html>

@@ -9,7 +9,7 @@ await runBrowserChecks(async b=>{
  await b.keyboard('\uE007');assert.equal(await b.hidden('#plannerSection'),false);
  await b.click('#planBtn');assert.equal(await b.hidden('#planResult'),false);
  const plan=JSON.parse(await b.download('#exportPlan','statharrier-plan.json'));
- assert.equal(plan.schema,'harrier-stats-plan/2');assert.equal(plan.finiteSample.status,'enumerated');assert.ok(Math.abs(plan.finiteSample.power-plan.achievedPower)<.01);assert.match(await b.read('#planCheck'),/not an exact test/);assert.ok(plan.achievedPower>=.8);assert.ok(plan.durationDays>0);
+ assert.equal(plan.schema,'harrier-stats-plan/3');assert.equal(plan.detectableByRunTime.length,6);assert.equal(await b.count('#detectableRows tr'),6);assert.equal(plan.finiteSample.status,'enumerated');assert.ok(Math.abs(plan.finiteSample.power-plan.achievedPower)<.01);assert.match(await b.read('#planCheck'),/not an exact test/);assert.ok(plan.achievedPower>=.8);assert.ok(plan.durationDays>0);
  await b.set('#target',13);assert.equal(await b.hidden('#planResult'),true);await b.click('#planBtn');assert.equal(await b.hidden('#planResult'),false);
  await b.screenshot('planner-desktop');await b.cdp('Emulation.setEmulatedMedia',{media:'print'});
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#comparison")).display'),'none');
