@@ -48,3 +48,9 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 - [x] Plain-language reading of every result, on screen, in print, in JSON and in a new Markdown report.
 - [x] Small rates and differences keep enough digits to be visible, and a p-value never rounds to the wrong side of alpha.
 - [x] JSON results move to `harrier-stats-results/4` with tool version, export time, decision and interpretation.
+
+## Sprint 9 — accessibility and phone layout
+- [x] Results stack into labelled blocks at 760px and below, with no sideways scrolling down to 320px.
+- [x] Errors name the field, mark it invalid, link the message and move focus there. Success messages are no longer red.
+- [x] Remove buttons name their experiment and keep keyboard focus in the list.
+- [ ] Test with real screen readers (VoiceOver, NVDA). Automated checks do not replace this.
