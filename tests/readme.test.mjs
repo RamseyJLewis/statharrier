@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
-const readme = read('README.md'), page = read('index.html'), workflow = read('.github/workflows/preview-ci.yml');
+const readme = read('README.md'), page = read('index.html'), workflow = read('.github/workflows/preview-ci.yml') + read('.github/workflows/safari-ci.yml');
 
 test('README and page share the brand line, and neither hides that this is a preview', () => {
   const line = 'Plan the experiment. Know what the result means.';
