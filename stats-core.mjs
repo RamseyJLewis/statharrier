@@ -127,6 +127,42 @@ export function planSample({aRate,bRate,variantShare=.5,alpha=.05,power=.8,alter
  }
  throw Error('No supported integer plan found; revise assumptions.');
 }
+// The reverse question: with the traffic available in a fixed number of days, what is
+// the smallest change the same approximate power formula says the test would find?
+export const DETECTABLE_METHOD='smallest-effect-at-approximate-power-v1';
+export function smallestDetectableChange({aRate,variantShare=.5,alpha=.05,power=.8,alternative='two-sided',direction,dailyTraffic,days}){
+ assertAlpha(alpha);assertAlternative(alternative);
+ if(!finite(aRate)||aRate<=0||aRate>=1)throw Error('Baseline must be strictly between 0 and 1.');
+ if(!finite(variantShare)||variantShare<.05||variantShare>.95)throw Error('Variant allocation must be 5–95%.');
+ if(!finite(power)||power<.5||power>.99)throw Error('Target power must be 50–99%.');
+ if(!['increase','decrease'].includes(direction))throw Error('Choose an increase or a decrease.');
+ if((alternative==='greater'&&direction==='decrease')||(alternative==='less'&&direction==='increase'))throw Error('The effect direction must match the pre-specified alternative.');
+ for(const value of [dailyTraffic,days])if(!Number.isSafeInteger(value)||value<1)throw Error('Traffic and days must be positive whole numbers.');
+ const total=dailyTraffic*days,bSize=Math.round(total*variantShare),aSize=total-bSize;
+ if(aSize>MAX_N||bSize>MAX_N)throw Error('Required sample exceeds supported range; revise planning assumptions.');
+ const base={method:DETECTABLE_METHOD,days,aSize,bSize,total};
+ const none=reason=>({...base,bRate:null,absoluteEffect:null,relativeEffect:null,reason});
+ if(aSize<1||bSize<1)return none('too-few-participants');
+ // Same guard as planSample: at least 20 modeled successes and failures in each arm.
+ const min=PLAN_MIN_EXPECTED_CELL;
+ const enoughCells=bRate=>{
+  const pooled=(aRate*aSize+bRate*bSize)/total,smaller=Math.min(aSize,bSize);
+  return Math.min(aSize*aRate,aSize*(1-aRate),bSize*bRate,bSize*(1-bRate),smaller*pooled,smaller*(1-pooled))>=min;
+ };
+ if(Math.min(aSize*aRate,aSize*(1-aRate))<min)return none('too-few-participants');
+ const detects=bRate=>approximatePower({aRate,bRate,aSize,bSize,alpha,alternative})>=power;
+ // Walk outwards to the first step that works, then narrow down inside that step.
+ const limit=direction==='increase'?1-aRate:-aRate,steps=400;
+ for(let i=1;i<steps;i++){
+  // Squared spacing puts most steps near the baseline, where small effects are.
+  const outer=aRate+limit*(i/steps)**2;
+  if(outer<=0||outer>=1||!detects(outer)||!enoughCells(outer))continue;
+  let near=aRate+limit*((i-1)/steps)**2,far=outer;
+  for(let j=0;j<80;j++){const mid=(near+far)/2;if(mid!==aRate&&detects(mid)&&enoughCells(mid))far=mid;else near=mid;}
+  return {...base,bRate:far,absoluteEffect:far-aRate,relativeEffect:(far-aRate)/aRate,reason:null};
+ }
+ return none('no-detectable-change');
+}
 export function csvCell(value){
  const raw=value==null?'':String(value);
  // Spreadsheet formula injection guard for user-provided strings, including leading whitespace/control characters.

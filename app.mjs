@@ -1,4 +1,4 @@
-import {compareProportions,planSample,resultsCsv} from './stats-core.mjs';
+import {compareProportions,planSample,resultsCsv,smallestDetectableChange} from './stats-core.mjs';
 import {checkPlan} from './finite-sample.mjs';
 import {DIRECTION,TOOL_VERSION,allocationText,confidence,decision,formatP,interpret,pct,pp,ratePair,resultsDocument,resultsMarkdown} from './report.mjs';
 const $=id=>document.getElementById(id);
@@ -41,6 +41,15 @@ $('comparison').addEventListener('submit',e=>{e.preventDefault();clearInvalid();
  const mismatch=r.allocation.status==='mismatch';
  showStatus('compareStatus',mismatch?'Result added. Allocation mismatch — investigate before interpreting this result. '+(r.reason||''):'Result added. '+(r.reason||'Review the interval, assumptions and test decision.'),mismatch);
  }catch(err){showError('compareStatus',err);}});
+const RUN_TIMES=[7,14,21,28,42,56];
+function detectableByRunTime(p){
+ const direction=p.absoluteEffect>0?'increase':'decrease';
+ return RUN_TIMES.filter(days=>days*p.dailyTraffic<=1e9).map(days=>smallestDetectableChange({...p,direction,days}));
+}
+function renderDetectable(rows){
+ $('detectable').hidden=!rows.length;
+ $('detectableRows').innerHTML=rows.map(r=>'<tr><th scope="row">'+r.days/7+(r.days===7?' week':' weeks')+'<div class="hint">'+r.total.toLocaleString()+' participants</div></th><td>'+(r.bRate===null?'Too little data for this test':pct(r.bRate))+'</td><td>'+(r.bRate===null?'—':pp(r.absoluteEffect)+'<div class="hint">'+pct(r.relativeEffect)+' relative</div>')+'</td></tr>').join('');
+}
 function describePlanCheck(p){
  const c=p.finiteSample,parts=[];
  if(c.status==='enumerated'){
@@ -57,13 +66,13 @@ $('planner').addEventListener('input',invalidatePlan);
 $('planner').addEventListener('change',invalidatePlan);
 $('planner').addEventListener('submit',e=>{e.preventDefault();clearInvalid();invalidatePlan();try{
  plan=planSample({aRate:read('baseline')/100,bRate:read('target')/100,variantShare:read('split')/100,dailyTraffic:read('traffic'),alpha:read('alpha'),power:read('power')/100,alternative:$('planAlternative').value});
- plan.finiteSample=checkPlan(plan);
+ plan.finiteSample=checkPlan(plan);plan.detectableByRunTime=detectableByRunTime(plan);
  $('planMetrics').replaceChildren();
  for(const [label,value] of [['Total participants',plan.total.toLocaleString()],['Control',plan.aSize.toLocaleString()],['Variant',plan.bSize.toLocaleString()],['Estimated days',plan.durationDays.toLocaleString()],['Approximate power',pct(plan.achievedPower)],['Enumerated power',plan.finiteSample.power===null?'Not computed':pct(plan.finiteSample.power)],['Enumerated false-positive rate',plan.finiteSample.falsePositiveRate===null?'Not computed':pct(plan.finiteSample.falsePositiveRate)],['Relative MDE',pct(plan.relativeEffect)]]){
   const dl=document.createElement('dl'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;dl.append(dt,dd);$('planMetrics').append(dl);
  }
  $('planExplanation').textContent=pct(plan.aRate)+' → '+pct(plan.bRate)+' ('+pp(plan.absoluteEffect)+'); '+pct(plan.variantShare)+' to variant, '+plan.dailyTraffic.toLocaleString()+' eligible/day, α '+plan.alpha+', target power '+pct(plan.power)+', '+DIRECTION[plan.alternative]+'. Approximate fixed-horizon design (minimum modeled cell '+plan.minimumExpectedCells.toFixed(1)+'); actual power may differ. This is not a stopping rule.';
- $('planCheck').textContent=describePlanCheck(plan);
+ $('planCheck').textContent=describePlanCheck(plan);renderDetectable(plan.detectableByRunTime);
  showStatus('plannerError','');$('planResult').hidden=false;
  }catch(err){showError('plannerError',err);}});
 function save(name,content,mime){const url=URL.createObjectURL(new Blob([content],{type:mime})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -71,6 +80,6 @@ const now=()=>new Date().toISOString();
 $('exportJson').addEventListener('click',()=>save('statharrier-results.json',JSON.stringify(resultsDocument(results,now()),null,2),'application/json'));
 $('exportReport').addEventListener('click',()=>save('statharrier-report.md',resultsMarkdown(results,now()),'text/markdown;charset=utf-8'));
 $('exportCsv').addEventListener('click',()=>save('statharrier-results.csv',resultsCsv(results),'text/csv;charset=utf-8'));
-$('exportPlan').addEventListener('click',()=>{if(plan)save('statharrier-plan.json',JSON.stringify({schema:'harrier-stats-plan/2',tool:'StatHarrier',toolVersion:TOOL_VERSION,exportedAt:now(),...plan},null,2),'application/json');});
+$('exportPlan').addEventListener('click',()=>{if(plan)save('statharrier-plan.json',JSON.stringify({schema:'harrier-stats-plan/3',tool:'StatHarrier',toolVersion:TOOL_VERSION,exportedAt:now(),...plan},null,2),'application/json');});
 function show(planner){$('plannerSection').hidden=!planner;$('quickSection').hidden=planner;for(const [id,active] of [['tabQuick',!planner],['tabPlanner',planner]]){$(id).setAttribute('aria-pressed',String(active));$(id).classList.toggle('active',active);}}
 $('tabQuick').addEventListener('click',()=>show(false));$('tabPlanner').addEventListener('click',()=>show(true));$('printBtn').addEventListener('click',()=>window.print());
