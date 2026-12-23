@@ -89,12 +89,18 @@ try {
     throw Error('No download: ' + name);
   };
 
+  // Safari can act on a key press just after WebDriver returns, so wait for the state.
+  const until = async (check, message) => {
+    for (let i = 0; i < 60; i++) { if (await check()) return; await pause(100); }
+    throw Error(message);
+  };
+
   await command('POST', session + '/url', { url });
   // Keyboard only: reach the planner tab and open it.
   await run('document.querySelector("#tabQuick").focus()');
   // By default Safari's Tab key skips buttons, and Option+Tab reaches them.
-  await (browser === 'safari' ? press(OPTION, TAB) : press(TAB)); assert.equal(await active(), 'tabPlanner');
-  await press(ENTER); assert.equal(await run('return document.querySelector("#plannerSection").hidden'), false);
+  await (browser === 'safari' ? press(OPTION, TAB) : press(TAB)); await until(async () => await active() === 'tabPlanner', 'Tab did not reach the planner tab');
+  await press(ENTER); await until(() => run('return !document.querySelector("#plannerSection").hidden'), 'Enter did not open the planner');
   await click('#planBtn');
   assert.match(await text('#planMetrics'), /3,841/); assert.match(await text('#planCheck'), /not an exact test/); assert.equal(await count('#detectableRows tr'), 6);
   const plan = JSON.parse(await download('#exportPlan', 'statharrier-plan.json'));
