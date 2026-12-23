@@ -31,6 +31,29 @@ test('enumeration applies exactly the rule compareProportions applies', () => {
   }
 });
 
+// Doubles immediately below and above a positive number.
+function neighbours(x) {
+  const view = new DataView(new ArrayBuffer(8)); view.setFloat64(0, x); const bits = view.getBigInt64(0);
+  return [-1n, 1n].map(step => { view.setBigInt64(0, bits + step); return view.getFloat64(0); });
+}
+
+test('ties at p = alpha, and the next representable alpha each side, match the reported decision', () => {
+  for (const [aSize, aOrders, bSize, bOrders, alternative] of [[20, 5, 20, 8, 'greater'], [20, 8, 20, 5, 'less'], [40, 12, 25, 13, 'two-sided'], [60, 9, 35, 11, 'greater']]) {
+    const tie = compareProportions({ aSize, aOrders, bSize, bOrders, alternative, alpha: .2 }).p, [below, above] = neighbours(tie);
+    assert.ok(tie < .2 && below < tie && tie < above);
+    const direct = alpha => {
+      const a = binomialWindow(aSize, .5), b = binomialWindow(bSize, .5); let sum = 0;
+      a.probabilities.forEach((pa, i) => b.probabilities.forEach((pb, j) => { if (compareProportions({ aSize, aOrders: a.start + i, bSize, bOrders: b.start + j, alternative, alpha }).sig) sum += pa * pb; }));
+      return sum;
+    };
+    const at = alpha => enumerateDecisions({ aRate: .5, bRate: .5, aSize, bSize, alternative, alpha }).rejection;
+    for (const alpha of [below, tie, above]) near(at(alpha), direct(alpha), 1e-14, `${alternative} at ${alpha}`);
+    // A mirrored outcome can have the same p on paper but differ by one rounding step, so <= below the tie.
+    assert.ok(at(below) <= at(tie)); assert.ok(at(above) > at(tie), 'the tied outcome counts only once alpha exceeds p');
+  }
+  near(enumerateDecisions({ aRate: .5, bRate: .5, aSize: 20, bSize: 20, alternative: 'greater', alpha: 0.15559234222741924 }).rejection, 0.12543600635035546, 1e-14);
+});
+
 test('binomial windows sum to one and have the right mean, including extreme rates and tiny samples', () => {
   for (const n of [1, 2, 50, 10_000, 1_000_000]) for (const rate of [1e-6, .03, .5, .97, .999999]) {
     const { start, probabilities } = binomialWindow(n, rate);

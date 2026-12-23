@@ -44,10 +44,16 @@ These are the worst values on one grid, not upper bounds. Inflation is largest w
 ## What changed
 
 - `finite-sample.mjs` enumerates two independent binomial samples and applies the tool's own rule, including the sparse-data screen. It has no dependencies.
-- Each plan now shows enumerated power beside approximate power, and the enumerated false-positive rate at the baseline. Plans above five million likely outcome pairs say "Not computed".
+- Each plan now shows enumerated power beside approximate power, and the enumerated false-positive rate at the baseline. Plans above two million likely outcome pairs say "Not computed".
 - Plan export is now `harrier-stats-plan/2`. It adds `finiteSample` and `sizeDrivenBy`.
 - 72 reference cases come from a separate SciPy script that enumerates every pair without truncation (`tests/generate-finite-sample.py`). JavaScript agrees within 1e-10.
 
+## Correction after ChatGPT's review of `52beca2`
+
+The first version compared z with an inverse-normal cutoff, while the tool compares p with alpha. When p equals alpha exactly, rounding could make the two disagree. With 20 per arm, both rates 50%, one-sided, and alpha set to the exact p of 5/20 against 8/20, it gave 0.12721 instead of 0.12544. Both now call the same functions for the sparse-data screen, the p-value and the strict `p < alpha` comparison. The shared rule costs more per outcome, so the size limit dropped from five to two million pairs. Tests cover that boundary and the next representable alpha on each side. The figures above did not depend on such a tie.
+
 ## What enumeration does not tell you
+
+The result is a numerical sum that leaves out outcomes about 1e-18 times as likely as the most likely one. It is not an exact hypothesis test, and it does not recalibrate alpha. The false-positive rate shown is for the baseline you entered, not the worst case over all rates.
 
 It is accurate only for independent binomial outcomes at exactly the entered rates. Real experiments can break that through repeat visitors, tracking loss, early stopping, several metrics, or a true effect that differs from the target. Treat the figures as model output, not a guarantee.
