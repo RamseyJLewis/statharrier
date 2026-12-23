@@ -103,7 +103,9 @@ try {
   // Load the plan file just saved.
   await click('#tabQuick');
   await command('POST', `${session}/element/${await element('#planFile')}/value`, { text: join(downloads, 'statharrier-plan.json') });
-  for (let i = 0; i < 50 && await run('return document.querySelector("#linkedPlan").hidden'); i++) await pause(50);
+  for (let i = 0; i < 100 && await run('return document.querySelector("#linkedPlan").hidden'); i++) await pause(100);
+  const loaded = await run('const input = document.querySelector("#planFile"); return { shown: !document.querySelector("#linkedPlan").hidden, files: [...input.files].map(file => [file.name, file.size]), status: document.querySelector("#compareStatus").textContent }');
+  assert.ok(loaded.shown, 'The saved plan did not load: ' + JSON.stringify(loaded));
   assert.match(await text('#linkedPlanText'), /3,841 control/);
   for (const [id, value] of Object.entries({ testName: 'Synthetic <b>', aSize: 1000, aOrders: 100, bSize: 1000, bOrders: 130, comparisonSplit: 50 })) await type('#' + id, value);
   await click('#addBtn');
