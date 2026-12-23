@@ -37,3 +37,9 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 
 ## Sprint 6 — independent numerical review and conservative planning guard
 108 additional SciPy comparisons, 45 independent approximate-power calculations and 10 finite-sample enumerations for five paired old/revised plans exposed a small-sample underpower risk from observed sparse exclusions. Method v2 increases the modeled planning minimum to 20 expected observations in each success/failure cell while keeping the comparison engine's observed five-cell cutoff. Modeled power remains approximate, and the new guard may produce larger plans. See [numerical review](docs/NUMERICAL-REVIEW-2026-12-23.md). Local suite: 19 passed. Human statistics sign-off and real-browser/assistive-technology/print review remain open; no deployment.
+
+## Sprint 7 — finite-sample check of the decision rule
+- [x] Reviewed PR #2 at `5b8ee13`: fixtures reproduce byte for byte, and 4,000 new comparisons agree with statsmodels.
+- [x] Enumerated power and false-positive rate shown beside the normal approximation, with 72 independent SciPy reference cases.
+- [ ] Decide whether enumerated power should replace the 20-observation guard, which roughly doubles some plans. See [finite-sample review](docs/FINITE-SAMPLE-REVIEW-2026-12-23.md).
+- [ ] Review by a qualified statistician.

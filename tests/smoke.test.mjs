@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as core from '../stats-core.mjs';
+import * as finiteSample from '../finite-sample.mjs';
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-const source=fs.readFileSync(new URL('../app.mjs',import.meta.url),'utf8').replace(/^import .*;\n/,'');
+const source=fs.readFileSync(new URL('../app.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
 const refs=JSON.parse(fs.readFileSync(new URL('./fixtures/scipy-reference.json',import.meta.url),'utf8'));
 function close(a,b,rel=3e-6,abs=1e-12){assert.ok(Math.abs(a-b)<=Math.max(abs,Math.abs(b)*rel),a+' vs '+b)}
 test('normal survival agrees with independent SciPy references, including extreme representable tails',()=>{
@@ -35,7 +36,7 @@ test('CSV quotes untrusted text and blocks formula injection',()=>{for(const tex
 function harness(){
  const nodes=new Map();
  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',style:{},handlers:{},textContent:'',innerHTML:'',hidden:false,classList:{toggle(){}},setAttribute(){},addEventListener(k,f){this.handlers[k]=f},querySelectorAll(){return[]},replaceChildren(){},append(){}});return nodes.get(id)};
- const doc={getElementById:node,createElement:()=>({append(){},textContent:''})},cx=vm.createContext({document:doc,...core,window:{print(){}}});vm.runInContext(source,cx);
+ const doc={getElementById:node,createElement:()=>({append(){},textContent:''})},cx=vm.createContext({document:doc,...core,...finiteSample,window:{print(){}}});vm.runInContext(source,cx);
  const set=values=>{for(const [id,value] of Object.entries(values))node(id).value=String(value)};
  const submit=id=>node(id).handlers.submit({preventDefault(){}});
  return {node,set,submit,results:()=>JSON.parse(vm.runInContext('JSON.stringify(results)',cx))};

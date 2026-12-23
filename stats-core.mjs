@@ -57,19 +57,31 @@ export function checkAllocation({aSize,bSize,variantShare=null}){
  const p=2*normalSF(Math.sqrt(chiSquare));
  return {...base,expectedA,expectedB,chiSquare,p,pUnderflow:p===0,status:p<ALLOCATION_ALPHA?'mismatch':'no-mismatch-detected'};
 }
+// The two rules that decide every result. finite-sample.mjs enumerates these same
+// functions, so its probabilities always describe what compareProportions() reports.
+export function hasTestableCells(aSize,aOrders,bSize,bOrders){
+ const pooled=(aOrders+bOrders)/(aSize+bSize);
+ return Math.min(aOrders,aSize-aOrders,bOrders,bSize-bOrders,aSize*pooled,aSize*(1-pooled),bSize*pooled,bSize*(1-pooled))>=5;
+}
+export function pooledTest(aSize,aOrders,bSize,bOrders,alternative){
+ const pooled=(aOrders+bOrders)/(aSize+bSize);
+ const se=Math.sqrt(pooled*(1-pooled)*(1/aSize+1/bSize)),z=(bOrders/bSize-aOrders/aSize)/se;
+ const p=alternative==='two-sided'?2*normalSF(Math.abs(z)):alternative==='greater'?normalSF(z):normalSF(-z);
+ return {se,z,p};
+}
+export const isSignificant=(p,alpha)=>p<alpha;
 export function compareProportions({aSize,aOrders,bSize,bOrders,alpha=.05,alternative='two-sided',variantShare=null}){
  counts(aSize,aOrders);counts(bSize,bOrders);assertAlpha(alpha);assertAlternative(alternative);
  const aCR=aOrders/aSize,bCR=bOrders/bSize,lift=bCR-aCR,relativeLift=aCR===0?null:lift/aCR;
  const [al,au]=wilson(aSize,aOrders,alpha),[bl,bu]=wilson(bSize,bOrders,alpha);
  const ci=[Math.max(-1,lift-Math.hypot(bCR-bl,au-aCR)),Math.min(1,lift+Math.hypot(bu-bCR,aCR-al))];
  const pooled=(aOrders+bOrders)/(aSize+bSize);
- const eligible=Math.min(aOrders,aSize-aOrders,bOrders,bSize-bOrders,aSize*pooled,aSize*(1-pooled),bSize*pooled,bSize*(1-pooled))>=5;
+ const eligible=hasTestableCells(aSize,aOrders,bSize,bOrders);
  const allocation=checkAllocation({aSize,bSize,variantShare});
  const base={method:METHOD,ciMethod:CI_METHOD,aSize,aOrders,bSize,bOrders,alpha,alternative,aCR,bCR,lift,relativeLift,ci,pooled,allocation};
  if(!eligible)return {...base,se:null,z:null,p:null,pUnderflow:false,sig:null,inference:'descriptive-only',reason:'Sparse observed or null-expected cells; a suitable exact method is needed.'};
- const se=Math.sqrt(pooled*(1-pooled)*(1/aSize+1/bSize)),z=lift/se;
- const p=alternative==='two-sided'?2*normalSF(Math.abs(z)):alternative==='greater'?normalSF(z):normalSF(-z);
- return {...base,se,z,p,pUnderflow:p===0,sig:p<alpha,inference:'normal-approximation',reason:null};
+ const {se,z,p}=pooledTest(aSize,aOrders,bSize,bOrders,alternative);
+ return {...base,se,z,p,pUnderflow:p===0,sig:isSignificant(p,alpha),inference:'normal-approximation',reason:null};
 }
 // Under the alternative, approximate the sampling distribution of the difference;
 // use the pooled null variance threshold, and unpooled alternative variance.
@@ -95,7 +107,11 @@ export function planSample({aRate,bRate,variantShare=.5,alpha=.05,power=.8,alter
  const sd0=Math.sqrt(pooled*(1-pooled)*(1+1/ratio)),sd1=Math.sqrt(aRate*(1-aRate)+bRate*(1-bRate)/ratio);
  // Conservative dominant-tail planning formula, then enforce integer counts and minimum expected cells.
  const minCell=PLAN_MIN_EXPECTED_CELL;
- let aSize=Math.ceil(Math.max(1,((zAlpha*sd0+zPower*sd1)/Math.abs(delta))**2,minCell/aRate,minCell/(1-aRate),minCell/(bRate*ratio),minCell/((1-bRate)*ratio),minCell/pooled,minCell/(1-pooled),minCell/(pooled*ratio),minCell/((1-pooled)*ratio)));
+ const powerFormulaASize=Math.max(1,((zAlpha*sd0+zPower*sd1)/Math.abs(delta))**2);
+ const minimumCellASize=Math.max(minCell/aRate,minCell/(1-aRate),minCell/(bRate*ratio),minCell/((1-bRate)*ratio),minCell/pooled,minCell/(1-pooled),minCell/(pooled*ratio),minCell/((1-pooled)*ratio));
+ // Tells the user which rule set the size; it does not change the size.
+ const sizeDrivenBy=minimumCellASize>powerFormulaASize?'minimum-cells':'power';
+ let aSize=Math.ceil(Math.max(powerFormulaASize,minimumCellASize));
  for(let i=0;i<1000;i++,aSize++){
   const bSize=Math.ceil(aSize*ratio);
   if(aSize>MAX_N||bSize>MAX_N||!Number.isSafeInteger(aSize)||!Number.isSafeInteger(bSize))throw Error('Required sample exceeds supported range; revise planning assumptions.');
@@ -106,7 +122,7 @@ export function planSample({aRate,bRate,variantShare=.5,alpha=.05,power=.8,alter
   if(enough&&achievedPower>=power){
    const total=aSize+bSize;
    const durationDays=Math.ceil(Math.max(aSize/(dailyTraffic*(1-variantShare)),bSize/(dailyTraffic*variantShare)));
-   return {method:PLAN_METHOD,aRate,bRate,variantShare,alpha,power,alternative,dailyTraffic,aSize,bSize,total,durationDays,achievedPower,minimumExpectedCells,absoluteEffect:delta,relativeEffect:delta/aRate};
+   return {method:PLAN_METHOD,aRate,bRate,variantShare,alpha,power,alternative,dailyTraffic,aSize,bSize,total,durationDays,achievedPower,minimumExpectedCells,sizeDrivenBy,absoluteEffect:delta,relativeEffect:delta/aRate};
   }
  }
  throw Error('No supported integer plan found; revise assumptions.');
