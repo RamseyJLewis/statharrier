@@ -1,7 +1,9 @@
 // Pure, dependency-free fixed-horizon binary conversion statistics.
 export const METHOD = 'pooled-two-proportion-z-v1';
 export const CI_METHOD = 'newcombe-wilson-v1';
-export const PLAN_METHOD = 'pooled-null-unpooled-alternative-normal-power-v1';
+export const PLAN_METHOD = 'pooled-null-unpooled-alternative-normal-power-v2';
+// More conservative planning guard; inference still uses its distinct observed-cell cutoff of 5.
+export const PLAN_MIN_EXPECTED_CELL = 20;
 const MAX_N = 1_000_000_000;
 const ALTERNATIVES = ['two-sided','greater','less'];
 const finite = Number.isFinite;
@@ -92,17 +94,19 @@ export function planSample({aRate,bRate,variantShare=.5,alpha=.05,power=.8,alter
  const zAlpha=normalISF(alternative==='two-sided'?alpha/2:alpha),zPower=normalISF(1-power);
  const sd0=Math.sqrt(pooled*(1-pooled)*(1+1/ratio)),sd1=Math.sqrt(aRate*(1-aRate)+bRate*(1-bRate)/ratio);
  // Conservative dominant-tail planning formula, then enforce integer counts and minimum expected cells.
- let aSize=Math.ceil(Math.max(1,((zAlpha*sd0+zPower*sd1)/Math.abs(delta))**2,5/aRate,5/(1-aRate),5/(bRate*ratio),5/((1-bRate)*ratio),5/pooled,5/(1-pooled),5/(pooled*ratio),5/((1-pooled)*ratio)));
+ const minCell=PLAN_MIN_EXPECTED_CELL;
+ let aSize=Math.ceil(Math.max(1,((zAlpha*sd0+zPower*sd1)/Math.abs(delta))**2,minCell/aRate,minCell/(1-aRate),minCell/(bRate*ratio),minCell/((1-bRate)*ratio),minCell/pooled,minCell/(1-pooled),minCell/(pooled*ratio),minCell/((1-pooled)*ratio)));
  for(let i=0;i<1000;i++,aSize++){
   const bSize=Math.ceil(aSize*ratio);
   if(aSize>MAX_N||bSize>MAX_N||!Number.isSafeInteger(aSize)||!Number.isSafeInteger(bSize))throw Error('Required sample exceeds supported range; revise planning assumptions.');
   const adjustedPooled=(aRate*aSize+bRate*bSize)/(aSize+bSize);
-  const enough=Math.min(aSize*aRate,aSize*(1-aRate),bSize*bRate,bSize*(1-bRate),aSize*adjustedPooled,aSize*(1-adjustedPooled),bSize*adjustedPooled,bSize*(1-adjustedPooled))>=5;
+  const minimumExpectedCells=Math.min(aSize*aRate,aSize*(1-aRate),bSize*bRate,bSize*(1-bRate),aSize*adjustedPooled,aSize*(1-adjustedPooled),bSize*adjustedPooled,bSize*(1-adjustedPooled));
+  const enough=minimumExpectedCells>=minCell;
   const achievedPower=approximatePower({aRate,bRate,aSize,bSize,alpha,alternative});
   if(enough&&achievedPower>=power){
    const total=aSize+bSize;
    const durationDays=Math.ceil(Math.max(aSize/(dailyTraffic*(1-variantShare)),bSize/(dailyTraffic*variantShare)));
-   return {method:PLAN_METHOD,aRate,bRate,variantShare,alpha,power,alternative,dailyTraffic,aSize,bSize,total,durationDays,achievedPower,absoluteEffect:delta,relativeEffect:delta/aRate};
+   return {method:PLAN_METHOD,aRate,bRate,variantShare,alpha,power,alternative,dailyTraffic,aSize,bSize,total,durationDays,achievedPower,minimumExpectedCells,absoluteEffect:delta,relativeEffect:delta/aRate};
   }
  }
  throw Error('No supported integer plan found; revise assumptions.');
@@ -121,3 +125,4 @@ export function resultsCsv(results){
  return keys.map(k=>csvCell(row[k])).join(',');
  })].join('\r\n')+'\r\n';
 }
+
