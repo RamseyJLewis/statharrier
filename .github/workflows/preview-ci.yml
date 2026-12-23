@@ -27,11 +27,15 @@ jobs:
         run: node scripts/build-preview.mjs
       - name: Real-browser synthetic preview checks (preinstalled Chrome)
         run: BROWSER_EVIDENCE_DIR=browser-evidence node scripts/browser-check.mjs
+      - name: Main journeys in Firefox (preinstalled)
+        run: BROWSER_EVIDENCE_DIR=browser-evidence-firefox node scripts/firefox-check.mjs
       - name: Retain synthetic browser review evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: stats-harrier-browser-evidence
-          path: browser-evidence/
+          path: |
+            browser-evidence/
+            browser-evidence-firefox/
           retention-days: 7
           if-no-files-found: error
       - name: Retain preview for review (not a deployment)

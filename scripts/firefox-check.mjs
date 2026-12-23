@@ -1,0 +1,121 @@
+// The main user journeys in Firefox, using standard WebDriver commands only.
+// Uses the runner's existing Firefox and geckodriver; no package install.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildPreview } from './build-preview.mjs';
+
+const MIME = { html: 'text/html; charset=utf-8', mjs: 'text/javascript; charset=utf-8', png: 'image/png' };
+const TAB = '\uE004', ENTER = '\uE007';
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function freePort() {
+  const probe = createServer().listen(0, '127.0.0.1');
+  await once(probe, 'listening');
+  const { port } = probe.address();
+  probe.close(); await once(probe, 'close');
+  return port;
+}
+
+const tmp = await mkdtemp(join(tmpdir(), 'harrier-firefox-'));
+const preview = join(tmp, 'preview'), downloads = join(tmp, 'downloads');
+let server, driver, session, base;
+async function command(method, path, body) {
+  const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(60_000) });
+  const { value } = await response.json();
+  if (!response.ok) throw Error(`WebDriver ${method} ${path}: ${String(value?.message ?? response.status).slice(0, 600)}`);
+  return value;
+}
+try {
+  await buildPreview(preview); await mkdir(downloads);
+  const files = new Set((await readdir(preview)).filter(name => name !== 'preview-manifest.json'));
+  server = createServer(async (request, response) => {
+    const name = request.url === '/' ? 'index.html' : request.url.slice(1);
+    if (!files.has(name)) return response.writeHead(404).end();
+    response.writeHead(200, { 'Content-Type': MIME[name.split('.').pop()], 'Cache-Control': 'no-store' }).end(await readFile(join(preview, name)));
+  }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const url = `http://127.0.0.1:${server.address().port}/`;
+
+  const port = await freePort();
+  base = 'http://127.0.0.1:' + port;
+  const binary = process.env.GECKODRIVER_BIN || (process.env.GECKOWEBDRIVER ? join(process.env.GECKOWEBDRIVER, 'geckodriver') : 'geckodriver');
+  driver = spawn(binary, ['--host', '127.0.0.1', '--port', String(port)], { stdio: 'ignore' });
+  let failed = null; driver.once('error', error => { failed = error; });
+  for (let i = 0; ; i++) {
+    if (failed) throw failed;
+    if (await command('GET', '/status').then(status => status.ready, () => false)) break;
+    if (i > 100) throw Error('geckodriver did not start');
+    await pause(100);
+  }
+  const created = await command('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'firefox', 'moz:firefoxOptions': {
+    args: ['-headless'],
+    prefs: {
+      'browser.download.folderList': 2, 'browser.download.dir': downloads, 'browser.helperApps.neverAsk.saveToDisk': 'application/json,text/markdown,text/csv',
+      // Everything except the loopback preview goes to a closed port.
+      'network.proxy.type': 1, 'network.proxy.http': '127.0.0.1', 'network.proxy.http_port': 9, 'network.proxy.ssl': '127.0.0.1', 'network.proxy.ssl_port': 9, 'network.proxy.no_proxies_on': '127.0.0.1',
+    },
+  } } } });
+  session = '/session/' + created.sessionId;
+
+  const run = (script, ...args) => command('POST', session + '/execute/sync', { script, args });
+  const element = async selector => Object.values(await command('POST', session + '/element', { using: 'css selector', value: selector }))[0];
+  const click = async selector => command('POST', `${session}/element/${await element(selector)}/click`, {});
+  const text = selector => run('return document.querySelector(arguments[0]).textContent', selector);
+  const count = selector => run('return document.querySelectorAll(arguments[0]).length', selector);
+  const active = () => run('return document.activeElement.id');
+  const type = async (selector, value) => {
+    const id = await element(selector);
+    await command('POST', `${session}/element/${id}/clear`, {});
+    await command('POST', `${session}/element/${id}/value`, { text: String(value) });
+  };
+  const press = async key => command('POST', session + '/actions', { actions: [{ type: 'key', id: 'keyboard', actions: [{ type: 'keyDown', value: key }, { type: 'keyUp', value: key }] }] });
+  const download = async (selector, name) => {
+    await click(selector);
+    for (let i = 0; i < 80; i++) { const body = await readFile(join(downloads, name), 'utf8').catch(() => ''); if (body) return body; await pause(100); }
+    throw Error('No download: ' + name);
+  };
+
+  await command('POST', session + '/url', { url });
+  // Keyboard only: reach the planner tab and open it.
+  await run('document.querySelector("#tabQuick").focus()');
+  await press(TAB); assert.equal(await active(), 'tabPlanner');
+  await press(ENTER); assert.equal(await run('return document.querySelector("#plannerSection").hidden'), false);
+  await click('#planBtn');
+  assert.match(await text('#planMetrics'), /3,841/); assert.match(await text('#planCheck'), /not an exact test/); assert.equal(await count('#detectableRows tr'), 6);
+  const plan = JSON.parse(await download('#exportPlan', 'statharrier-plan.json'));
+  assert.equal(plan.aSize, 3841); assert.equal(plan.finiteSample.status, 'enumerated');
+
+  await click('#tabQuick');
+  for (const [id, value] of Object.entries({ testName: 'Synthetic <b>', aSize: 1000, aOrders: 100, bSize: 1000, bOrders: 130, comparisonSplit: 50 })) await type('#' + id, value);
+  await click('#addBtn');
+  assert.match(await text('#bodyRows'), /3\.00 pp/); assert.match(await text('#bodyRows'), /0\.0355/); assert.equal(await count('#bodyRows b'), 0);
+  assert.match(await download('#exportReport', 'statharrier-report.md'), /^# StatHarrier experiment report/);
+  await type('#aOrders', 5000); await click('#addBtn');
+  assert.equal(await active(), 'aOrders'); assert.match(await text('#compareStatus'), /Control converters must be a whole number/);
+
+  // Firefox windows have a minimum width, so check the stacked layout just below its 760px breakpoint.
+  await command('POST', session + '/window/rect', { width: 600, height: 900 });
+  const layout = await run('return { width: innerWidth, content: document.documentElement.scrollWidth, cell: getComputedStyle(document.querySelector("#resultsTable td")).display }');
+  assert.ok(layout.width <= 760, JSON.stringify(layout)); assert.ok(layout.content <= layout.width + 1, JSON.stringify(layout)); assert.equal(layout.cell, 'block');
+  const pdf = Buffer.from(await command('POST', session + '/print', { shrinkToFit: true }), 'base64');
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+  const requested = await run('return performance.getEntriesByType("resource").map(entry => entry.name)');
+  assert.ok(requested.every(name => name.startsWith(url) || name.startsWith('blob:' + url)), JSON.stringify(requested));
+
+  if (process.env.BROWSER_EVIDENCE_DIR) {
+    await mkdir(process.env.BROWSER_EVIDENCE_DIR);
+    await writeFile(join(process.env.BROWSER_EVIDENCE_DIR, 'comparison-firefox.pdf'), pdf, { flag: 'wx' });
+    await writeFile(join(process.env.BROWSER_EVIDENCE_DIR, 'comparison-firefox.png'), Buffer.from(await command('GET', session + '/screenshot'), 'base64'), { flag: 'wx' });
+  }
+  console.log(`Firefox ${created.capabilities.browserVersion}: planner, comparison, exports, field errors, narrow layout and print passed.`);
+} finally {
+  if (session) await command('DELETE', session).catch(() => {});
+  driver?.kill();
+  server?.close();
+  await rm(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}
