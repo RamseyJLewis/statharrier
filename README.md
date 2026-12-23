@@ -1,4 +1,6 @@
-# StatsHarrier
+# StatHarrier
+
+![Product mark](product-mark.png)
 
 Part of **Harrier CX Systems** (working brand). Local-first comparison and planning for independent binary-conversion experiments. Reference-tested development preview; not production-approved.
 

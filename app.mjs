@@ -39,8 +39,8 @@ $('planner').addEventListener('submit',e=>{e.preventDefault();invalidatePlan();t
  $('plannerError').textContent='';$('planResult').hidden=false;
  }catch(err){$('plannerError').textContent=err.message;}});
 function save(name,content,mime){const url=URL.createObjectURL(new Blob([content],{type:mime})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-$('exportJson').addEventListener('click',()=>save('statsharrier-results.json',JSON.stringify({schema:'harrier-stats-results/3',assumption:'fixed-horizon-independent-binary',results},null,2),'application/json'));
-$('exportCsv').addEventListener('click',()=>save('statsharrier-results.csv',resultsCsv(results),'text/csv;charset=utf-8'));
-$('exportPlan').addEventListener('click',()=>{if(plan)save('statsharrier-plan.json',JSON.stringify({schema:'harrier-stats-plan/1',...plan},null,2),'application/json');});
+$('exportJson').addEventListener('click',()=>save('statharrier-results.json',JSON.stringify({schema:'harrier-stats-results/3',assumption:'fixed-horizon-independent-binary',results},null,2),'application/json'));
+$('exportCsv').addEventListener('click',()=>save('statharrier-results.csv',resultsCsv(results),'text/csv;charset=utf-8'));
+$('exportPlan').addEventListener('click',()=>{if(plan)save('statharrier-plan.json',JSON.stringify({schema:'harrier-stats-plan/1',...plan},null,2),'application/json');});
 function show(planner){$('plannerSection').hidden=!planner;$('quickSection').hidden=planner;for(const [id,active] of [['tabQuick',!planner],['tabPlanner',planner]]){$(id).setAttribute('aria-pressed',String(active));$(id).classList.toggle('active',active);}}
 $('tabQuick').addEventListener('click',()=>show(false));$('tabPlanner').addEventListener('click',()=>show(true));$('printBtn').addEventListener('click',()=>window.print());

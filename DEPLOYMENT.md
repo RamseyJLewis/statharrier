@@ -1,4 +1,4 @@
-# StatsHarrier deployment contract (proposed — not approved for live deployment)
+# StatHarrier deployment contract (proposed — not approved for live deployment)
 
 **Status:** synthetic preview only. No production release, DNS purchase, cloud account changes, deployment role, customer/vendor requests, or paid calls are approved or enabled by this change. Harrier CX and product names are provisional.
 

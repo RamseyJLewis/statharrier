@@ -1,4 +1,4 @@
-# StatsHarrier — build roadmap
+# StatHarrier — build roadmap
 
 ## Current state
 Original browser-only calculator (`index.html`) handles two-group conversion comparisons and a modeled duration sweep. The first Harrier CX draft rebrands/restyles it, escapes test names, rejects impossible/noninteger/sparse counts, prevents zero-variance normal results, validates planner inputs, and labels the existing sweep as exploratory rather than a power calculation. No original statistics method has been independently validated. Existing p-value method is an unpooled normal approximation; evaluate/document it before release.

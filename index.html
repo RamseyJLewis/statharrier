@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>StatsHarrier | Harrier CX</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>StatHarrier | Harrier CX</title><link rel="icon" type="image/png" href="./product-mark.png">
 <style>
   :root {
     color-scheme: dark;
@@ -134,11 +134,18 @@
     #planResult .metric-grid dd{font-size:26px;letter-spacing:-.02em}
   }
   @media print{.brand-mark{background:#101820;print-color-adjust:exact}}
+
+/* Harrier CX 0.3.0 local brand artwork. */
+.hx-brand-mark{display:block;width:34px;height:34px;flex-shrink:0}
+.hx-product-title{display:flex;align-items:center;gap:12px;min-width:0}
+.hx-product-mark{display:block;width:48px;height:48px;flex-shrink:0}
+@media(max-width:400px){.hx-product-mark{width:40px;height:40px}.hx-product-title{gap:9px}}
+@media print{.hx-product-mark,.hx-brand-mark{display:none}}
 </style>
 </head>
 <body><main id="page">
-<div class="brand"><i class="brand-mark" aria-hidden="true"></i> HARRIER CX <span> / EXPERIMENTATION</span></div>
-<h1>StatsHarrier</h1>
+<div class="brand"><img class="hx-brand-mark" src="./harrier-mark.png" width="34" height="34" alt=""> HARRIER CX <span> / EXPERIMENTATION</span></div>
+<h1 class="hx-product-title"><img class="hx-product-mark" src="./product-mark.png" width="48" height="48" alt="">StatHarrier</h1>
 <p class="subtitle">Compare binary conversion rates and plan a fixed-horizon experiment. Reference-tested preview; not a sequential or multiple-comparison method.</p>
 <div class="toolbar no-print" aria-label="Calculator views">
 <button id="tabQuick" class="active" aria-pressed="true">Compare results</button><button id="tabPlanner" aria-pressed="false">Power &amp; sample size</button><button id="printBtn" class="print-btn">Print / save PDF</button>

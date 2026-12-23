@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import {runBrowserChecks} from './browser-harness.mjs';
 await runBrowserChecks(async b=>{
+ assert.ok(await b.evaluate('return document.images.length > 0 && [...document.images].every(i=>i.complete && i.naturalWidth>0 && i.getAttribute("alt")==="")'));
+ assert.ok(await b.evaluate('return document.querySelector("link[rel=icon]")?.getAttribute("href")?.endsWith(".png") === true'));
  assert.equal(await b.hidden('#plannerSection'),true);
  // Real keyboard moves from the first view to the second and activates it.
  await b.focus('#tabQuick');await b.keyboard('\uE004');assert.equal(await b.active(),'tabPlanner');
  await b.keyboard('\uE007');assert.equal(await b.hidden('#plannerSection'),false);
  await b.click('#planBtn');assert.equal(await b.hidden('#planResult'),false);
- const plan=JSON.parse(await b.download('#exportPlan','statsharrier-plan.json'));
+ const plan=JSON.parse(await b.download('#exportPlan','statharrier-plan.json'));
  assert.equal(plan.schema,'harrier-stats-plan/1');assert.ok(plan.achievedPower>=.8);assert.ok(plan.durationDays>0);
  await b.set('#target',13);assert.equal(await b.hidden('#planResult'),true);await b.click('#planBtn');assert.equal(await b.hidden('#planResult'),false);
  await b.screenshot('planner-desktop');await b.cdp('Emulation.setEmulatedMedia',{media:'print'});
@@ -17,9 +19,9 @@ await runBrowserChecks(async b=>{
  for(const [id,v] of Object.entries({testName:'=SYNTHETIC <img src=x>',aSize:1000,aOrders:100,bSize:1000,bOrders:130,comparisonSplit:50}))await b.set('#'+id,v);
  await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.count('#bodyRows img'),0);
  assert.match(await b.read('#bodyRows'),/3\.00 pp/);assert.match(await b.read('#bodyRows'),/No allocation mismatch detected/);
- const results=JSON.parse(await b.download('#exportJson','statsharrier-results.json'));
+ const results=JSON.parse(await b.download('#exportJson','statharrier-results.json'));
  assert.equal(results.schema,'harrier-stats-results/3');assert.equal(results.results.length,1);assert.equal(results.results[0].name,'=SYNTHETIC <img src=x>');assert.equal(results.results[0].allocation.status,'no-mismatch-detected');
- const csv=await b.download('#exportCsv','statsharrier-results.csv');assert.ok(csv.includes('"\'=SYNTHETIC <img src=x>"'));
+ const csv=await b.download('#exportCsv','statharrier-results.csv');assert.ok(csv.includes('"\'=SYNTHETIC <img src=x>"'));
  await b.set('#aOrders',2000);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.match(await b.read('#compareStatus'),/conversions between zero and sample size/);
  await b.set('#aOrders',0);await b.set('#bSize',700);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),2);assert.match(await b.read('#bodyRows'),/Descriptive only/);assert.match(await b.read('#bodyRows'),/Allocation mismatch/);assert.match(await b.read('#compareStatus'),/investigate before interpreting/);
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#resultsWrap")).backgroundColor'),'rgb(241, 245, 249)');
