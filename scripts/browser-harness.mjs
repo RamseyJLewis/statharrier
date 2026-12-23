@@ -50,13 +50,13 @@ export async function runBrowserChecks(checks){
   driver=spawn(process.env.CHROMEDRIVER_BIN||(process.env.CHROMEWEBDRIVER?join(process.env.CHROMEWEBDRIVER,'chromedriver'):'chromedriver'),['--port=0','--allowed-ips=127.0.0.1'],{stdio:['ignore','pipe','pipe'],env:{...process.env,HTTP_PROXY:'',HTTPS_PROXY:'',ALL_PROXY:'',http_proxy:'',https_proxy:'',all_proxy:'',NO_PROXY:'127.0.0.1,localhost',no_proxy:'127.0.0.1,localhost'}});
   let port=await driverPort(driver);base='http://127.0.0.1:'+port;
   driver.stdout.resume();driver.stderr.resume();
-  async function cmd(method,path,body){
-   const res=await fetch(base+path,{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+  async function cmd(method,path,body,limit=15000){
+   const res=await fetch(base+path,{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(limit)}).catch(error=>{throw Error('WebDriver '+method+' '+path+' failed after a limit of '+limit+' ms: '+error.message,{cause:error});});
    const json=await res.json();if(!res.ok||json.value?.error)throw Error('WebDriver '+method+' '+path+': '+String(json.value?.message||res.status).slice(0,900));return json.value;
   }
   const options={args:['--headless=new','--no-first-run','--disable-default-apps','--disable-background-networking','--disable-component-update','--disable-sync','--no-default-browser-check','--metrics-recording-only','--disable-extensions','--proxy-server=http://127.0.0.1:9','--proxy-bypass-list=127.0.0.1','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost','--user-data-dir='+join(tmp,'profile'),'--window-size=1280,900'],prefs:{'download.default_directory':downloads,'download.prompt_for_download':false,'download.directory_upgrade':true}};
   if(process.env.CHROME_BIN)options.binary=process.env.CHROME_BIN;
-  const created=await cmd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome',pageLoadStrategy:'normal','goog:chromeOptions':options,'goog:loggingPrefs':{browser:'ALL'}}}});
+  const created=await cmd('POST','/session',{capabilities:{alwaysMatch:{browserName:'chrome',pageLoadStrategy:'normal','goog:chromeOptions':options,'goog:loggingPrefs':{browser:'ALL'}}}},60000); // Launching Chrome on a cold runner can take over 15 seconds.
   session=created.sessionId;assert.ok(session);
   const api=(method,path,body)=>cmd(method,'/session/'+session+path,body);
   await api('POST','/timeouts',{implicit:0,pageLoad:12000,script:10000});
