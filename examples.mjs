@@ -5,4 +5,10 @@ export const EXAMPLES = [
   { id: 'uneven', label: 'Uneven assignment', name: 'Example: search layout', aSize: 5000, aOrders: 500, bSize: 4400, bOrders: 530 },
   { id: 'sparse', label: 'Too few conversions', name: 'Example: enterprise demo form', aSize: 400, aOrders: 2, bSize: 400, bOrders: 9 },
 ];
-export const EXAMPLE_SETTINGS = { alpha: .05, alternative: 'two-sided', split: 50 };
+export const EXAMPLE_SETTINGS = { alpha: .05, alternative: 'two-sided', variantShare: .5 };
+
+// Made-up rows never share an export with real ones. An export of examples alone is allowed, and is labelled.
+export function exportRows(results) {
+  const real = results.filter(r => r.source !== 'example');
+  return real.length ? { rows: real, leftOut: results.length - real.length } : { rows: results, leftOut: 0 };
+}

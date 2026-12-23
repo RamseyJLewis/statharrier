@@ -4,9 +4,19 @@ await runBrowserChecks(async b=>{
  assert.ok(await b.evaluate('return document.images.length > 0 && [...document.images].every(i=>i.complete && i.naturalWidth>0 && i.getAttribute("alt")==="")'));
  assert.ok(await b.evaluate('return document.querySelector("link[rel=icon]")?.getAttribute("href")?.endsWith(".png") === true'));
  assert.equal(await b.hidden('#plannerSection'),true);
- // First visit: an example gives a result, moves focus to its reading and leaves the form clean.
- await b.set('#comparisonAlpha','.1');await b.click('[data-example=uneven]');assert.deepEqual(await b.evaluate('return ["#comparisonAlpha","#comparisonSplit"].map(s=>document.querySelector(s).value)'),['.1',''],'example settings must not carry over');await b.set('#comparisonAlpha','.05');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.active(),'readingsTitle');assert.match(await b.read('#readings'),/Check assignment first/);assert.equal(await b.hidden('#examples'),true);assert.equal(await b.evaluate('return document.querySelector("#aSize").value'),'');
- await b.click('#bodyRows button');assert.equal(await b.hidden('#examples'),false);
+ // First visit: an example gives a labelled result, moves focus to its reading and leaves the form alone.
+ await b.set('#comparisonAlpha','.1');await b.click('[data-example=uneven]');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.active(),'readingsTitle');assert.match(await b.read('#readings'),/Made-up example.*Check assignment first/);assert.equal(await b.hidden('#examples'),true);
+ assert.deepEqual(await b.evaluate('return ["#aSize","#comparisonAlpha","#comparisonSplit"].map(s=>document.querySelector(s).value)'),['','.1',''],'an example must not change the form');await b.set('#comparisonAlpha','.05');
+ assert.equal(await b.hidden('#exampleNote'),true);
+ // A real result beside it, named like an example: exports and print keep only the real one.
+ for(const [id,v] of Object.entries({testName:'Example: my own test',aSize:1000,aOrders:100,bSize:1000,bOrders:130}))await b.set('#'+id,v);
+ await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),2);assert.equal(await b.count('#bodyRows .example-tag'),1);assert.equal(await b.hidden('#exampleNote'),false);
+ const mixed=JSON.parse(await b.download('#exportJson','statharrier-results.json'));assert.equal(mixed.examplesLeftOut,1);assert.deepEqual(mixed.results.map(r=>[r.name,r.source]),[['Example: my own test','user']]);
+ for(const [button,file] of [['#exportReport','statharrier-report.md'],['#exportCsv','statharrier-results.csv']]){const text=await b.download(button,file);assert.match(text,/my own test/);assert.doesNotMatch(text,/search layout/);}
+ await b.cdp('Emulation.setEmulatedMedia',{media:'print'});assert.deepEqual(await b.evaluate('return [...document.querySelectorAll("#bodyRows tr,#readings li")].map(e=>getComputedStyle(e).display==="none")'),[true,false,true,false]);await b.cdp('Emulation.setEmulatedMedia',{media:''});
+ await b.evaluate('document.querySelector("#resultsWrap").scrollIntoView()');await b.screenshot('example-and-real');
+ await b.click('#bodyRows tr:first-child button');assert.equal(await b.hidden('#exampleNote'),true);assert.equal(await b.count('.example-tag'),0);
+ await b.click('#bodyRows button');for(const id of ['testName','aSize','aOrders','bSize','bOrders'])await b.set('#'+id,'');assert.equal(await b.hidden('#examples'),false);
  await b.set('#aSize',5);assert.equal(await b.hidden('#examples'),true,'examples must not overwrite typed numbers');await b.set('#aSize','');
  // Real keyboard moves from the first view to the second and activates it.
  await b.focus('#tabQuick');await b.keyboard('\uE004');assert.equal(await b.active(),'tabPlanner');
@@ -24,7 +34,7 @@ await runBrowserChecks(async b=>{
  await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.count('#bodyRows img'),0);
  assert.match(await b.read('#bodyRows'),/3\.00 pp/);assert.match(await b.read('#bodyRows'),/No allocation mismatch detected/);
  const results=JSON.parse(await b.download('#exportJson','statharrier-results.json'));
- assert.equal(results.schema,'harrier-stats-results/5');assert.ok(results.results[0].interpretation.length>=3);assert.equal(results.results.length,1);assert.equal(results.results[0].name,'=SYNTHETIC <img src=x>');assert.equal(results.results[0].allocation.status,'no-mismatch-detected');
+ assert.equal(results.schema,'harrier-stats-results/6');assert.ok(results.results[0].interpretation.length>=3);assert.equal(results.results.length,1);assert.equal(results.results[0].name,'=SYNTHETIC <img src=x>');assert.equal(results.results[0].allocation.status,'no-mismatch-detected');
  assert.equal(await b.count('#readings li'),1);assert.equal(await b.count('#readings img'),0);assert.match(await b.read('#readings'),/not the probability that B is better/);
  const markdown=await b.download('#exportReport','statharrier-report.md');assert.match(markdown,/^# StatHarrier experiment report/);assert.ok(!markdown.includes('<img'));
  const csv=await b.download('#exportCsv','statharrier-results.csv');assert.ok(csv.includes('"\'=SYNTHETIC <img src=x>"'));

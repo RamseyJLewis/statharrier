@@ -54,7 +54,7 @@ test('the plan check never changes the statistics and reaches every export', () 
   assert.equal(decision(plain), 'Reject equality'); assert.equal(linked.p, plain.p); assert.deepEqual(linked.ci, plain.ci);
   assert.match(resultsMarkdown([linked], 'now'), /\| Control, actual and planned \| 1000 and 3841 \|\n.*\n\| Plan source \| Supplied by the user, not verified \|/); assert.doesNotMatch(resultsMarkdown([plain], 'now'), /Plan source/);
   const [header, first, second] = resultsCsv([linked, plain]).split('\r\n');
-  assert.match(header, /plannedTotal,planStatus,planChangedSettings$/); assert.match(first, /"7682","early",""$/); assert.match(second, /"","no-plan",""$/);
+  assert.match(header, /plannedTotal,planStatus,planChangedSettings,source$/); assert.match(first, /"7682","early","",""$/); assert.match(second, /"","no-plan","",""$/);
 });
 
 test('each arm is shown against the plan, and a short arm is named even when the total is reached', () => {

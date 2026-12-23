@@ -87,7 +87,8 @@ export async function runBrowserChecks(checks){
   const download=async(selector,filename)=>{
    await cdp('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});await click(selector);
    await eventually(async()=>{try{await readFile(join(downloads,filename));return true;}catch{return false;}},'download '+filename);
-   return await readFile(join(downloads,filename),'utf8');
+   // Remove it, or the next download with this name would read the old file.
+   const text=await readFile(join(downloads,filename),'utf8');await rm(join(downloads,filename));return text;
   };
   const print=async(name)=>{
    const pdf=await api('POST','/print',{orientation:'portrait',background:false,shrinkToFit:true});
