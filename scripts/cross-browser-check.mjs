@@ -100,6 +100,19 @@ try {
   const plan = JSON.parse(await download('#exportPlan', 'statharrier-plan.json'));
   assert.equal(plan.aSize, 3841); assert.equal(plan.finiteSample.status, 'enumerated');
 
+  // TEMPORARY: compare where a file is and how the page reads it.
+  if (browser === 'safari') {
+    const saved = await readFile(join(downloads, 'statharrier-plan.json'));
+    const places = { downloaded: join(downloads, 'statharrier-plan.json'), downloadsCopy: join(downloads, 'copy.json'), tmp: join(tmp, 'copy.json'), workspace: join(process.cwd(), 'copy.json'), home: join(homedir(), 'copy.json') };
+    for (const [place, path] of Object.entries(places)) {
+      if (place !== 'downloaded') await writeFile(path, saved);
+      await run('document.querySelector("#probe")?.remove(); const i = document.createElement("input"); i.type = "file"; i.id = "probe"; document.body.prepend(i)');
+      await command('POST', `${session}/element/${await element('#probe')}/value`, { text: path });
+      const result = await command('POST', session + '/execute/async', { script: `const done = arguments[arguments.length - 1], f = document.querySelector("#probe").files[0]; (async () => { const out = { size: f?.size }; try { out.text = (await f.text()).length } catch (e) { out.text = e.name + ": " + e.message } out.reader = await new Promise(r => { const x = new FileReader(); x.onload = () => r(x.result.length); x.onerror = () => r(x.error.name); x.readAsText(f) }); done(out) })()`, args: [] }).catch(error => error.message);
+      console.log('PROBE', place, JSON.stringify(result));
+    }
+    await run('document.querySelector("#probe").remove()');
+  }
   // Load the plan file just saved.
   await click('#tabQuick');
   await command('POST', `${session}/element/${await element('#planFile')}/value`, { text: join(downloads, 'statharrier-plan.json') });
