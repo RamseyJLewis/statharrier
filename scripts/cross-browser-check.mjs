@@ -13,7 +13,7 @@ import { buildPreview } from './build-preview.mjs';
 const browser = process.argv[2];
 if (!['firefox', 'safari'].includes(browser)) throw Error('Choose firefox or safari.');
 const MIME = { html: 'text/html; charset=utf-8', mjs: 'text/javascript; charset=utf-8', png: 'image/png' };
-const TAB = '\uE004', ENTER = '\uE007';
+const TAB = '\uE004', OPTION = '\uE00A', ENTER = '\uE007';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function freePort() {
@@ -67,7 +67,7 @@ try {
       // This is not network isolation: Firefox may have other background paths.
       'network.proxy.type': 1, 'network.proxy.http': '127.0.0.1', 'network.proxy.http_port': 9, 'network.proxy.ssl': '127.0.0.1', 'network.proxy.ssl_port': 9, 'network.proxy.no_proxies_on': '127.0.0.1',
     },
-  } } };
+  } };
   const created = await command('POST', '/session', { capabilities: { alwaysMatch: { browserName: browser, ...options } } });
   session = '/session/' + created.sessionId;
 
@@ -82,7 +82,7 @@ try {
     await command('POST', `${session}/element/${id}/clear`, {});
     await command('POST', `${session}/element/${id}/value`, { text: String(value) });
   };
-  const press = async key => command('POST', session + '/actions', { actions: [{ type: 'key', id: 'keyboard', actions: [{ type: 'keyDown', value: key }, { type: 'keyUp', value: key }] }] });
+  const press = async (...keys) => command('POST', session + '/actions', { actions: [{ type: 'key', id: 'keyboard', actions: [...keys.map(value => ({ type: 'keyDown', value })), ...keys.toReversed().map(value => ({ type: 'keyUp', value }))] }] });
   const download = async (selector, name) => {
     await click(selector);
     for (let i = 0; i < 80; i++) { const body = await readFile(join(downloads, name), 'utf8').catch(() => ''); if (body) return body; await pause(100); }
@@ -92,7 +92,8 @@ try {
   await command('POST', session + '/url', { url });
   // Keyboard only: reach the planner tab and open it.
   await run('document.querySelector("#tabQuick").focus()');
-  await press(TAB); assert.equal(await active(), 'tabPlanner');
+  // By default Safari's Tab key skips buttons, and Option+Tab reaches them.
+  await (browser === 'safari' ? press(OPTION, TAB) : press(TAB)); assert.equal(await active(), 'tabPlanner');
   await press(ENTER); assert.equal(await run('return document.querySelector("#plannerSection").hidden'), false);
   await click('#planBtn');
   assert.match(await text('#planMetrics'), /3,841/); assert.match(await text('#planCheck'), /not an exact test/); assert.equal(await count('#detectableRows tr'), 6);
