@@ -21,7 +21,7 @@ $('comparison').addEventListener('submit',e=>{e.preventDefault();try{
 function describePlanCheck(p){
  const c=p.finiteSample,parts=[];
  if(c.status==='enumerated'){
-  parts.push('The enumerated figures count every likely outcome of two independent binomial samples of these sizes and apply this tool\'s own test. They describe that model, not your real experiment.');
+  parts.push('The enumerated figures count every likely outcome of two independent binomial samples of these sizes and apply this tool\'s own test. They are a numerical sum under that model, not an exact test and not a statement about your real experiment.');
   parts.push('With no real difference (both arms at '+pct(p.aRate)+'), the test would still reject equality '+pct(c.falsePositiveRate)+' of the time, against a nominal α of '+pct(p.alpha)+'.');
   if(c.power<p.power)parts.push('Enumerated power is below your '+pct(p.power)+' target. Consider a slightly larger sample.');
   if(c.descriptiveOnly>=.0001)parts.push('There is a '+pct(c.descriptiveOnly)+' chance the results are too sparse to test.');
