@@ -52,7 +52,7 @@ $('comparison').addEventListener('submit',e=>{e.preventDefault();clearInvalid();
  const [aSize,aOrders]=readArm('aSize','aOrders'),[bSize,bOrders]=readArm('bSize','bOrders');
  addResult({name,source:'user',aSize,aOrders,bSize,bOrders,alpha:read('comparisonAlpha'),alternative:$('comparisonAlternative').value,variantShare:$('comparisonSplit').value.trim()===''?null:read('comparisonSplit')/100});
  }catch(err){showError('compareStatus',err);}});
-// Examples are offered only on an untouched page and never touch the form.
+// Examples are offered while there are no results, no linked plan and no name or counts typed. They never change the form.
 const ENTRY_FIELDS=['testName','aSize','aOrders','bSize','bOrders'];
 function showExamples(){$('examples').hidden=results.length>0||linkedPlan!==null||ENTRY_FIELDS.some(id=>$(id).value!=='');}
 function runExample({name,aSize,aOrders,bSize,bOrders}){

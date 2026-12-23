@@ -70,5 +70,5 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 - [x] The README lists the technology this branch really uses, and tests compare it with the repository.
 
 ## Sprint 13 — first visit
-- [x] Four made-up examples show a clear result, an inconclusive one, uneven assignment and sparse data. They appear only on an untouched page.
+- [x] Four made-up examples show a clear result, an inconclusive one, uneven assignment and sparse data. They appear while the comparison is empty: no results, no linked plan, and no name or counts typed.
 - [x] After review of `b48bcf1`: every result records its `source` (`user` or `example`), examples are labelled, and exports and print leave them out once a real result exists. Results JSON moves to `harrier-stats-results/6`; CSV gains a last `source` column.
