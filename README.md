@@ -26,7 +26,7 @@ Reference values were generated with SciPy 1.17.0 using Pearson chi-square witho
 
 References: [two-proportion z-test](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.proportions_ztest.html), [Newcombe difference interval](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.confint_proportions_2indep.html), [normal-approximate power](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.power_proportions_2indep.html), [SciPy normal tails](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html).
 
-Export observed results (including allocation diagnostics) as local CSV or JSON (schema v3), and plans as local JSON (schema v2). CSV strings are quoted with formula-prefix guards. Print the selected view. Representative real-browser mobile/keyboard/print checks passed in sprint 3; rerun for new changes. Full assistive technology and independent practitioner review still required before public release.
+Export observed results (including allocation diagnostics) as local CSV, JSON (schema v4), or as a Markdown report with a plain-language reading, and plans as local JSON (schema v2). CSV strings are quoted with formula-prefix guards. Print the selected view. Representative real-browser mobile/keyboard/print checks passed in sprint 3; rerun for new changes. Full assistive technology and independent practitioner review still required before public release.
 
 [Build roadmap](ROADMAP.md) · [Deployment contract](DEPLOYMENT.md) · [Design and development instructions](AGENTS.md)
 

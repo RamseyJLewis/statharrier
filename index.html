@@ -113,6 +113,8 @@
   .allocation-warning{font-weight:600;color:var(--text-danger)}
   @media print{[hidden] {display:none !important}.tablewrap{overflow:visible}.tablewrap table{min-width:0}.result-summary{break-inside:avoid}.details-note::details-content{content-visibility:visible!important;display:block;height:auto;} .details-note:not([open])>p{display:block}}
 
+  #readings{padding-left:1.2rem;font-size:14px;line-height:1.55;max-width:80ch} #readings li{margin-bottom:10px;overflow-wrap:anywhere;break-inside:avoid}
+
   /* Harrier CX 0.2.0: the light report is a distinct reading surface. */
   .brand{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:var(--text-primary);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px}
   .brand-mark{display:inline-block;width:29px;height:22px;background:#a5d8ef;clip-path:polygon(0 0, 48% 29%, 50% 12%, 52% 29%, 100% 0, 82% 45%, 60% 61%, 50% 100%, 40% 61%, 18% 45%);flex-shrink:0}
@@ -167,7 +169,8 @@
 <p id="emptyHint" class="hint">Results appear here after you add an experiment.</p>
 <div id="resultsWrap" hidden>
 <div class="tablewrap" tabindex="0" role="region" aria-label="Experiment results table"><table id="resultsTable"><thead><tr><th scope="col">Experiment</th><th scope="col">A / B rate</th><th scope="col">Absolute lift (pp)</th><th scope="col">Relative lift</th><th scope="col">Two-sided CI (pp)</th><th scope="col">p-value</th><th scope="col">Test decision</th><th scope="col" class="no-print">Action</th></tr></thead><tbody id="bodyRows"></tbody></table></div>
-<div class="button-row no-print"><button id="exportJson">Export JSON</button><button id="exportCsv">Export CSV</button></div>
+<h3 id="readingsTitle">What these results say</h3><ul id="readings" aria-labelledby="readingsTitle"></ul>
+<div class="button-row no-print"><button id="exportReport">Export report (Markdown)</button><button id="exportJson">Export JSON</button><button id="exportCsv">Export CSV</button></div>
 </div>
 <details class="details-note"><summary>Method and interpretation</summary><p>Two-proportion z-test with pooled null variance; Newcombe difference interval from Wilson score bounds. Sparse observed or null-expected cells: descriptive results and interval only; no normal p-value. A zero baseline makes relative lift undefined. The interval is two-sided and need not agree exactly with the separate z-test. No adjustment for peeking, multiplicity or clustering. Optional sample ratio mismatch (SRM) diagnostic uses Pearson chi-square with one degree of freedom and α = 0.01; expected assignment counts must be at least 5. Investigate flagged mismatches before interpreting outcomes. A non-flagged check does not establish valid randomization. Not rejecting the null does not prove equality.</p></details>
 </section>

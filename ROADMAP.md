@@ -43,3 +43,8 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 - [x] Enumerated power and false-positive rate shown beside the normal approximation, with 72 independent SciPy reference cases.
 - [ ] Decide whether enumerated power should replace the 20-observation guard, which roughly doubles some plans. See [finite-sample review](docs/FINITE-SAMPLE-REVIEW-2026-12-23.md).
 - [ ] Review by a qualified statistician.
+
+## Sprint 8 — clearer results and reports
+- [x] Plain-language reading of every result, on screen, in print, in JSON and in a new Markdown report.
+- [x] Small rates and differences keep enough digits to be visible, and a p-value never rounds to the wrong side of alpha.
+- [x] JSON results move to `harrier-stats-results/4` with tool version, export time, decision and interpretation.

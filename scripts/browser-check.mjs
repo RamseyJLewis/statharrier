@@ -20,7 +20,9 @@ await runBrowserChecks(async b=>{
  await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.count('#bodyRows img'),0);
  assert.match(await b.read('#bodyRows'),/3\.00 pp/);assert.match(await b.read('#bodyRows'),/No allocation mismatch detected/);
  const results=JSON.parse(await b.download('#exportJson','statharrier-results.json'));
- assert.equal(results.schema,'harrier-stats-results/3');assert.equal(results.results.length,1);assert.equal(results.results[0].name,'=SYNTHETIC <img src=x>');assert.equal(results.results[0].allocation.status,'no-mismatch-detected');
+ assert.equal(results.schema,'harrier-stats-results/4');assert.ok(results.results[0].interpretation.length>=3);assert.equal(results.results.length,1);assert.equal(results.results[0].name,'=SYNTHETIC <img src=x>');assert.equal(results.results[0].allocation.status,'no-mismatch-detected');
+ assert.equal(await b.count('#readings li'),1);assert.equal(await b.count('#readings img'),0);assert.match(await b.read('#readings'),/not the probability that B is better/);
+ const markdown=await b.download('#exportReport','statharrier-report.md');assert.match(markdown,/^# StatHarrier experiment report/);assert.ok(!markdown.includes('<img'));
  const csv=await b.download('#exportCsv','statharrier-results.csv');assert.ok(csv.includes('"\'=SYNTHETIC <img src=x>"'));
  await b.set('#aOrders',2000);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.match(await b.read('#compareStatus'),/conversions between zero and sample size/);
  await b.set('#aOrders',0);await b.set('#bSize',700);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),2);assert.match(await b.read('#bodyRows'),/Descriptive only/);assert.match(await b.read('#bodyRows'),/Allocation mismatch/);assert.match(await b.read('#compareStatus'),/investigate before interpreting/);

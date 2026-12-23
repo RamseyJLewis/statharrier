@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as core from '../stats-core.mjs';
 import * as finiteSample from '../finite-sample.mjs';
+import * as report from '../report.mjs';
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const source=fs.readFileSync(new URL('../app.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
 const refs=JSON.parse(fs.readFileSync(new URL('./fixtures/scipy-reference.json',import.meta.url),'utf8'));
@@ -36,7 +37,7 @@ test('CSV quotes untrusted text and blocks formula injection',()=>{for(const tex
 function harness(){
  const nodes=new Map();
  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',style:{},handlers:{},textContent:'',innerHTML:'',hidden:false,classList:{toggle(){}},setAttribute(){},addEventListener(k,f){this.handlers[k]=f},querySelectorAll(){return[]},replaceChildren(){},append(){}});return nodes.get(id)};
- const doc={getElementById:node,createElement:()=>({append(){},textContent:''})},cx=vm.createContext({document:doc,...core,...finiteSample,window:{print(){}}});vm.runInContext(source,cx);
+ const doc={getElementById:node,createElement:()=>({append(){},textContent:''})},cx=vm.createContext({document:doc,...core,...finiteSample,...report,window:{print(){}}});vm.runInContext(source,cx);
  const set=values=>{for(const [id,value] of Object.entries(values))node(id).value=String(value)};
  const submit=id=>node(id).handlers.submit({preventDefault(){}});
  return {node,set,submit,results:()=>JSON.parse(vm.runInContext('JSON.stringify(results)',cx))};
