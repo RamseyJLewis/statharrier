@@ -91,7 +91,7 @@ try {
   const plan = JSON.parse(await download('#exportPlan', 'statharrier-plan.json'));
   assert.equal(plan.aSize, 3841); assert.equal(plan.finiteSample.status, 'enumerated');
 
-  // Load the plan just saved, as someone would weeks later.
+  // Load the plan file just saved.
   await click('#tabQuick');
   await command('POST', `${session}/element/${await element('#planFile')}/value`, { text: join(downloads, 'statharrier-plan.json') });
   for (let i = 0; i < 50 && await run('return document.querySelector("#linkedPlan").hidden'); i++) await pause(50);

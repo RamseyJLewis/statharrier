@@ -41,7 +41,7 @@ $('comparison').addEventListener('submit',e=>{e.preventDefault();clearInvalid();
  if(linkedPlan)r.planCheck=checkAgainstPlan(linkedPlan,r);
  results.push({id:nextId++,name,...r});renderResults();
  const mismatch=r.allocation.status==='mismatch',early=r.planCheck?.status==='early';
- showStatus('compareStatus',mismatch?'Result added. Allocation mismatch — investigate before interpreting this result. '+(r.reason||''):'Result added. '+(early?'This is an early look: the planned sample has not been reached. ':'')+(r.reason||'Review the interval, assumptions and test decision.'),mismatch||early);
+ showStatus('compareStatus',mismatch?'Result added. Allocation mismatch — investigate before interpreting this result. '+(r.reason||''):'Result added. '+(early?'This is an early look: the planned total has not been reached. ':'')+(r.reason||'Review the interval, assumptions and test decision.'),mismatch||early);
  }catch(err){showError('compareStatus',err);}});
 // Results added while a plan is linked are checked against it.
 let linkedPlan=null;

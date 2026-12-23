@@ -33,15 +33,20 @@ export function formatP(r) {
   return (r.p < r.alpha ? 'Just below' : 'Just above') + ' α (' + r.alpha + ')';
 }
 
-// What the plan made beforehand says about this result. Empty when no plan is linked.
+// How this result compares with the linked plan. Empty when no plan is linked.
 export function planNotes(r) {
   const c = r.planCheck, out = [];
   if (!c) return out;
   const counts = c.total.toLocaleString('en-US') + ' of ' + c.plannedTotal.toLocaleString('en-US') + ' planned participants';
   if (c.status === 'early') out.push('Early look: this has ' + counts + '. The test assumes one look at the planned size, and stopping on an early result raises the false-positive rate above α.');
   else if (c.status === 'over') out.push('This has ' + counts + '. That is fine if the end date was fixed in advance, but not if the test was extended because of its results.');
-  else out.push('The planned sample was reached: ' + counts + '.');
+  else out.push('The planned total was reached: ' + counts + '. This is about the total only. It does not show that the planned split or target power was achieved.');
+  const arm = (name, actual, planned) => name + ' ' + actual.toLocaleString('en-US') + ' of ' + planned.toLocaleString('en-US');
+  out.push('By arm: ' + arm('control', c.aSize, c.plannedASize) + ', ' + arm('variant', c.bSize, c.plannedBSize) + '.');
+  const short = [c.aSize < c.plannedASize && 'control', c.bSize < c.plannedBSize && 'variant'].filter(Boolean);
+  if (c.status !== 'early' && short.length) out.push('The ' + short.join(' and ') + ' arm is below its planned size, so power may be lower than planned.');
   if (c.changedSettings.length) out.push('These settings differ from the plan: ' + c.changedSettings.join(', ') + '. Changing them after seeing data makes the test unreliable.');
+  out.push('You supplied this plan. StatHarrier cannot confirm when it was made or whether it was changed.');
   return out;
 }
 
@@ -91,7 +96,7 @@ export function resultsMarkdown(results, exportedAt) {
       '| Result | Value |', '|---|---|',
       '| Absolute lift | ' + pp(r.lift) + ' |', '| Relative lift | ' + pct(r.relativeLift) + ' |',
       '| ' + confidence(r.alpha) + ' interval, two-sided | ' + pp(r.ci[0]) + ' to ' + pp(r.ci[1]) + ' |',
-      '| Alternative | ' + DIRECTION[r.alternative] + ' |', '| Alpha | ' + r.alpha + ' |', '| z | ' + (r.z === null ? 'Not estimated' : r.z.toFixed(3)) + ' |', '| p-value | ' + formatP(r) + ' |', '| Decision | ' + decision(r) + ' |', '| Allocation | ' + allocationText(r.allocation) + ' |', ...(r.planCheck ? ['| Planned participants | ' + r.planCheck.plannedTotal + ' (' + r.planCheck.plannedASize + ' and ' + r.planCheck.plannedBSize + ') |'] : []), '');
+      '| Alternative | ' + DIRECTION[r.alternative] + ' |', '| Alpha | ' + r.alpha + ' |', '| z | ' + (r.z === null ? 'Not estimated' : r.z.toFixed(3)) + ' |', '| p-value | ' + formatP(r) + ' |', '| Decision | ' + decision(r) + ' |', '| Allocation | ' + allocationText(r.allocation) + ' |', ...(r.planCheck ? ['| Control, actual and planned | ' + r.planCheck.aSize + ' and ' + r.planCheck.plannedASize + ' |', '| Variant, actual and planned | ' + r.planCheck.bSize + ' and ' + r.planCheck.plannedBSize + ' |', '| Plan source | Supplied by the user, not verified |'] : []), '');
   }
   lines.push('## Method and limits', '',
     '- Pooled two-proportion z-test. Newcombe interval from Wilson bounds. No test when an observed or null-expected cell is below 5.',
