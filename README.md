@@ -17,6 +17,7 @@ The preview offers:
 - **Comparison** of two conversion rates, with an interval, absolute and relative lift, and a plain-language reading.
 - **Planning** of sample size, duration and smallest detectable change, with approximate power and an enumerated check beside it.
 - **Checks** for uneven assignment, sparse data, early looks and settings that differ from a saved plan.
+- **Worked examples** with made-up numbers for a first visit.
 - **Exports** to Markdown, CSV and JSON, and a print layout.
 
 Sparse samples, early stopping, repeated observations and multiple comparisons can invalidate conclusions. Planning estimates are not guarantees.

@@ -18,7 +18,7 @@ test('the technology the README lists is what the repository uses', () => {
   assert.match(readme, /Node\.js 24/); assert.match(workflow, /node-version: '24'/);
   assert.match(readme, /Chrome and Firefox/); assert.match(workflow, /browser-check\.mjs/); assert.match(workflow, /firefox-check\.mjs/);
   for (const name of readdirSync(new URL('tests/fixtures/', root))) assert.equal(JSON.parse(read('tests/fixtures/' + name)).generator, 'SciPy 1.17.0', name);
-  for (const name of ['app.mjs', 'stats-core.mjs', 'finite-sample.mjs', 'report.mjs', 'plan-link.mjs']) assert.doesNotMatch(read(name), /^import .* from '(?!\.\/)/m, name + ' must import only local modules');
+  for (const name of ['app.mjs', 'stats-core.mjs', 'finite-sample.mjs', 'report.mjs', 'plan-link.mjs', 'examples.mjs']) assert.doesNotMatch(read(name), /^import .* from '(?!\.\/)/m, name + ' must import only local modules');
 });
 
 test('every local link in the README opens a file', () => {

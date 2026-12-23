@@ -54,8 +54,8 @@ test('Markdown report escapes names, keeps limits, and JSON carries provenance',
   const md = resultsMarkdown([r], '2026-12-23T00:00:00.000Z');
   assert.doesNotMatch(md, /<img/); assert.doesNotMatch(md, /(^|[^\\])\[click/); assert.equal(md.match(/^#+ /gm).length, 3);
   assert.match(md, /not reviewed by a qualified statistician/); assert.match(md, /No adjustment for early looks/);
-  const doc = resultsDocument([r], '2026-12-23T00:00:00.000Z');
-  assert.equal(doc.schema, 'harrier-stats-results/5'); assert.equal(doc.results[0].p, r.p); assert.equal(doc.results[0].decision, 'Reject equality'); assert.ok(Array.isArray(doc.results[0].interpretation));
+  const doc = resultsDocument({ rows: [r], leftOut: 0 }, '2026-12-23T00:00:00.000Z');
+  assert.equal(doc.schema, 'harrier-stats-results/6'); assert.equal(doc.results[0].p, r.p); assert.equal(doc.results[0].decision, 'Reject equality'); assert.ok(Array.isArray(doc.results[0].interpretation));
 });
 
 test('real results at the edge of display precision never look like zero or a tie', () => {

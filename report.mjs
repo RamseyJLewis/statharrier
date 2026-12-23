@@ -90,7 +90,7 @@ export function resultsMarkdown(results, exportedAt) {
   const lines = ['# StatHarrier experiment report', '', 'Exported ' + exportedAt + ' · StatHarrier ' + TOOL_VERSION + ' · Development preview, not reviewed by a qualified statistician.', ''];
   for (const r of results) {
     const [a, b] = ratePair(r);
-    lines.push('## ' + mdText(r.name), '', ...interpret(r).map(s => '- ' + s), '',
+    lines.push('## ' + mdText(r.name), '', ...(r.source === 'example' ? ['**Made-up example. Not a real experiment.**', ''] : []), ...interpret(r).map(s => '- ' + s), '',
       '| Measure | Control (A) | Variant (B) |', '|---|---:|---:|',
       '| Participants | ' + r.aSize + ' | ' + r.bSize + ' |', '| Converters | ' + r.aOrders + ' | ' + r.bOrders + ' |', '| Conversion rate | ' + a + ' | ' + b + ' |', '',
       '| Result | Value |', '|---|---|',
@@ -106,8 +106,9 @@ export function resultsMarkdown(results, exportedAt) {
   return lines.join('\n');
 }
 
-export const resultsDocument = (results, exportedAt) => ({
-  schema: 'harrier-stats-results/5', tool: 'StatHarrier', toolVersion: TOOL_VERSION, exportedAt,
+export const resultsDocument = ({ rows, leftOut }, exportedAt) => ({
+  schema: 'harrier-stats-results/6', tool: 'StatHarrier', toolVersion: TOOL_VERSION, exportedAt,
   assumption: 'fixed-horizon-independent-binary',
-  results: results.map(r => ({ ...r, decision: decision(r), interpretation: interpret(r) })),
+  examplesLeftOut: leftOut,
+  results: rows.map(r => ({ ...r, decision: decision(r), interpretation: interpret(r) })),
 });
