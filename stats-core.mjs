@@ -143,25 +143,30 @@ export function smallestDetectableChange({aRate,variantShare=.5,alpha=.05,power=
  const base={method:DETECTABLE_METHOD,days,aSize,bSize,total};
  const none=reason=>({...base,bRate:null,absoluteEffect:null,relativeEffect:null,reason});
  if(aSize<1||bSize<1)return none('too-few-participants');
- // Same guard as planSample: at least 20 modeled successes and failures in each arm.
- const min=PLAN_MIN_EXPECTED_CELL;
- const enoughCells=bRate=>{
-  const pooled=(aRate*aSize+bRate*bSize)/total,smaller=Math.min(aSize,bSize);
-  return Math.min(aSize*aRate,aSize*(1-aRate),bSize*bRate,bSize*(1-bRate),smaller*pooled,smaller*(1-pooled))>=min;
- };
- if(Math.min(aSize*aRate,aSize*(1-aRate))<min)return none('too-few-participants');
+ // Same guard as planSample: at least 20 modeled successes and failures in each arm,
+ // under the target rates and under the pooled rate. Each rule is linear in bRate, so
+ // together they allow one closed interval, which can be as narrow as a single rate.
+ const min=PLAN_MIN_EXPECTED_CELL,slack=1e-12;
+ if(Math.min(aSize*aRate,aSize*(1-aRate))<min*(1-1e-9))return none('too-few-participants');
+ const pooledMin=min*total/Math.min(aSize,bSize),aSuccesses=aRate*aSize;
+ const lowest=Math.max(min/bSize,(pooledMin-aSuccesses)/bSize);
+ const highest=Math.min(1-min/bSize,(total-pooledMin-aSuccesses)/bSize);
+ const up=direction==='increase';
+ let near=up?Math.max(aRate,lowest):Math.min(aRate,highest),far=up?highest:lowest;
+ const gap=up?near-far:far-near;
+ if(gap>slack)return none('too-few-participants');
+ if(gap>0)near=far; // The interval is a single rate, apart from rounding.
  const detects=bRate=>approximatePower({aRate,bRate,aSize,bSize,alpha,alternative})>=power;
- // Walk outwards to the first step that works, then narrow down inside that step.
- const limit=direction==='increase'?1-aRate:-aRate,steps=400;
- for(let i=1;i<steps;i++){
-  // Squared spacing puts most steps near the baseline, where small effects are.
-  const outer=aRate+limit*(i/steps)**2;
-  if(outer<=0||outer>=1||!detects(outer)||!enoughCells(outer))continue;
-  let near=aRate+limit*((i-1)/steps)**2,far=outer;
-  for(let j=0;j<80;j++){const mid=(near+far)/2;if(mid!==aRate&&detects(mid)&&enoughCells(mid))far=mid;else near=mid;}
-  return {...base,bRate:far,absoluteEffect:far-aRate,relativeEffect:(far-aRate)/aRate,reason:null};
- }
- return none('no-detectable-change');
+ // For a one-sided test, reaching a target of 50% or more means
+ //   |bRate-aRate| - zAlpha*seNull(bRate) - zPower*seAlternative(bRate) >= 0.
+ // Both standard errors are concave in bRate, so the left side is convex, and it is
+ // negative at aRate. It can cross zero only once moving away from the baseline, so the
+ // far end decides whether anything works and bisection finds the smallest change.
+ // A two-sided test adds only the small opposite tail; tests check it against a dense scan.
+ if(!detects(far))return none('no-detectable-change');
+ if(detects(near))far=near;
+ else for(let i=0;i<100;i++){const mid=(near+far)/2;if(mid===near||mid===far)break;if(detects(mid))far=mid;else near=mid;}
+ return {...base,bRate:far,absoluteEffect:far-aRate,relativeEffect:(far-aRate)/aRate,reason:null};
 }
 export function csvCell(value){
  const raw=value==null?'':String(value);
