@@ -10,7 +10,7 @@ Part of **Harrier CX** — independent tools for digital experience teams.
 
 ## Current state
 
-This branch holds the development preview. It is not a finished private beta, and the open gates are in [private beta readiness](docs/PRIVATE-BETA.md). The repository's default branch still holds the original standalone calculator, formerly Statsig Calc.
+This is a development preview. It is not a finished private beta, and the open gates are in [private beta readiness](docs/PRIVATE-BETA.md). It replaces the original standalone calculator, formerly Statsig Calc.
 
 The preview offers:
 
@@ -54,7 +54,7 @@ Reference values were generated with SciPy 1.17.0 using Pearson chi-square witho
 
 References: [two-proportion z-test](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.proportions_ztest.html), [Newcombe difference interval](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.confint_proportions_2indep.html), [normal-approximate power](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.power_proportions_2indep.html), [SciPy normal tails](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html).
 
-Export observed results (including allocation diagnostics) as local CSV, JSON (schema v5), or as a Markdown report with a plain-language reading, and plans as local JSON (schema v3). CSV strings are quoted with formula-prefix guards. A saved plan can be loaded with the results, so the tool can compare the total, each arm and the settings. The plan is whatever the user supplies: StatHarrier can't confirm that it was made before the experiment or left unchanged. Only `harrier-stats-plan/3` files are accepted, and their sizes are calculated again. Print the selected view. Representative real-browser mobile/keyboard/print checks passed in sprint 3; rerun for new changes. Full assistive technology and independent practitioner review still required before public release.
+Export observed results (including allocation diagnostics) as local CSV, JSON (schema v6), or as a Markdown report with a plain-language reading, and plans as local JSON (schema v3). CSV strings are quoted with formula-prefix guards. A saved plan can be loaded with the results, so the tool can compare the total, each arm and the settings. The plan is whatever the user supplies: StatHarrier can't confirm that it was made before the experiment or left unchanged. Only `harrier-stats-plan/3` files are accepted, and their sizes are calculated again. Print the selected view. Representative real-browser mobile/keyboard/print checks passed in sprint 3; rerun for new changes. Full assistive technology and independent practitioner review still required before public release.
 
 [Private beta readiness](docs/PRIVATE-BETA.md) · [Build roadmap](ROADMAP.md) · [Deployment contract](DEPLOYMENT.md) · [Design and development instructions](AGENTS.md)
 

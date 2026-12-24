@@ -24,3 +24,8 @@ test('the technology the README lists is what the repository uses', () => {
 test('every local link in the README opens a file', () => {
   for (const [, target] of readme.matchAll(/\]\((?!https?:|#)([^)]+)\)/g)) assert.ok(existsSync(new URL(target, root)), target);
 });
+
+test('the export versions the README names are the ones the code writes', () => {
+  const results = read('report.mjs').match(/harrier-stats-results\/(\d+)/)[1], plan = read('app.mjs').match(/harrier-stats-plan\/(\d+)/)[1];
+  assert.ok(readme.includes(`JSON (schema v${results})`)); assert.ok(readme.includes(`plans as local JSON (schema v${plan})`));
+});
