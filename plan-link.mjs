@@ -6,7 +6,8 @@ export const MAX_PLAN_FILE_BYTES = 200_000;
 // Add a version only after checking that its inputs still mean the same thing.
 export const SUPPORTED_PLAN_SCHEMAS = ['harrier-stats-plan/3'];
 const INPUTS = ['aRate', 'bRate', 'variantShare', 'alpha', 'power', 'alternative', 'dailyTraffic'];
-// Going this far past the planned total is worth a question about why.
+// Going this far past the planned total prompts a question about why. It is a display choice, not a
+// statistically validated safe limit: any extension driven by results breaks the fixed-horizon test.
 const OVERRUN = 1.1;
 
 // A plan file is untrusted. Only its inputs are used: the plan is calculated again and
