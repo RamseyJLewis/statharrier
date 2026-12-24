@@ -4,6 +4,8 @@ await runBrowserChecks(async b=>{
  assert.ok(await b.evaluate('return document.images.length > 0 && [...document.images].every(i=>i.complete && i.naturalWidth>0 && i.getAttribute("alt")==="")'));
  assert.ok(await b.evaluate('return document.querySelector("link[rel=icon]")?.getAttribute("href")?.endsWith(".png") === true'));
  assert.equal(await b.hidden('#plannerSection'),true);
+ // Both arms have a "Participants" and a "Converters" field, so a screen reader needs the group name to tell them apart.
+ assert.deepEqual(await b.evaluate('return ["aSize","aOrders","bSize","bOrders"].map(id=>document.getElementById(document.getElementById(id).closest("[role=group]")?.getAttribute("aria-labelledby"))?.textContent)'),['Control (A)','Control (A)','Variant (B)','Variant (B)']);
  // First visit: an example gives a labelled result, moves focus to its reading and leaves the form alone.
  await b.set('#comparisonAlpha','.1');await b.click('[data-example=uneven]');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.active(),'readingsTitle');assert.match(await b.read('#readings'),/Made-up example.*Check assignment first/);assert.equal(await b.hidden('#examples'),true);
  assert.deepEqual(await b.evaluate('return ["#aSize","#comparisonAlpha","#comparisonSplit"].map(s=>document.querySelector(s).value)'),['','.1',''],'an example must not change the form');await b.set('#comparisonAlpha','.05');
@@ -44,6 +46,10 @@ await runBrowserChecks(async b=>{
  await b.screenshot('comparison-desktop');await b.evaluate('document.querySelector("#resultsWrap").scrollIntoView({block:"center"})');await b.screenshot('comparison-report');await b.viewport(390,844,true);await b.layout(390);await b.screenshot('comparison-mobile');
  assert.ok(await b.evaluate('const e=document.querySelector(".tablewrap");return e.scrollWidth<=e.clientWidth+1'),'results must fit a phone without sideways scrolling');
  await b.viewport(320,640,true);await b.layout(320);await b.viewport(390,844,true);
+ // With the wider text spacing some readers set, a label that wraps must not run into the next row.
+ await b.viewport(320,640,true);await b.evaluate('const s=document.createElement("style");s.id="spacing";s.textContent="*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}";document.head.append(s);');await b.layout(320);
+ assert.deepEqual(await b.evaluate('return [...document.querySelectorAll("#resultsTable td[data-label]")].filter(td=>parseFloat(getComputedStyle(td,"::before").height)>td.clientHeight).map(td=>td.dataset.label)'),[],'labels that overlap the next row');
+ await b.evaluate('document.querySelector("#spacing").remove()');await b.viewport(390,844,true);
  await b.click('#tabPlanner');await b.layout(390);await b.click('#tabQuick');
  await b.viewport(1280,900);await b.cdp('Emulation.setEmulatedMedia',{media:'print'});
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#plannerSection")).display'),'none');

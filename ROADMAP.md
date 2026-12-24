@@ -84,3 +84,8 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 - [x] A review pack states the methods, six questions with evidence, and cases to check independently. Tests keep its figures and quotes in step with the tool.
 - [ ] A qualified statistician answers it.
 - [x] After review of `c03878c`: any total above the plan carries the caution about results-driven extension, and the 10% prompt is described as a prompt, not a safe limit.
+
+## Sprint 16 — checks before the source merge
+- [x] A screen reader is told which arm a field belongs to. Before, "Participants" and "Converters" were each read twice with no difference.
+- [x] On narrow screens, a result's label that wraps no longer runs into the next one when text spacing is widened.
+- [x] The printed plan keeps its right border.

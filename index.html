@@ -115,7 +115,7 @@
   .details-note{font-size:13px;color:var(--text-secondary)}.details-note summary{cursor:pointer;color:var(--text-primary)}
   .tablewrap:focus-visible{outline:2px solid var(--signal)} input,select{min-width:0} .name{max-width:180px;overflow-wrap:anywhere}
   .allocation-warning{font-weight:600;color:var(--text-danger)}
-  @media print{[hidden] {display:none !important}.tablewrap{overflow:visible}.tablewrap table{min-width:0}.result-summary{break-inside:avoid}.details-note::details-content{content-visibility:visible!important;display:block;height:auto;} .details-note:not([open])>p{display:block}}
+  @media print{[hidden] {display:none !important}.tablewrap{overflow:visible}.tablewrap table{min-width:0}.result-summary{break-inside:avoid;margin-right:1px}.details-note::details-content{content-visibility:visible!important;display:block;height:auto;} .details-note:not([open])>p{display:block}}
 
   #readings{padding-left:1.2rem;font-size:14px;line-height:1.55;max-width:80ch} #readings li{margin-bottom:10px;overflow-wrap:anywhere;break-inside:avoid}
 
@@ -151,8 +151,8 @@
     #resultsTable,#resultsTable tbody,#resultsTable tr,#resultsTable td{display:block}
     #resultsTable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
     #resultsTable tr{padding:10px 0 14px;border-bottom:1px solid var(--border-strong)}
-    #resultsTable td{position:relative;border:0;padding:5px 0 5px 42%;font-size:14px;overflow-wrap:anywhere}
-    #resultsTable td::before{content:attr(data-label);position:absolute;left:0;width:38%;color:var(--text-secondary);font-size:13px}
+    #resultsTable td{display:flow-root;border:0;padding:5px 0 5px 42%;font-size:14px;overflow-wrap:anywhere}
+    #resultsTable td::before{content:attr(data-label);float:left;width:calc(38%/.58);margin-left:calc(-42%/.58);color:var(--text-secondary);font-size:13px}
     #resultsTable td.name{max-width:none;padding-left:0;font-size:16px;font-weight:600} #resultsTable td.name .hint{font-weight:400}
     #resultsTable td.name::before,#resultsTable td:last-child::before{content:none} #resultsTable td:last-child{padding-left:0}
     .remove-btn{min-height:44px;margin:0 0 0 -8px}
@@ -186,8 +186,8 @@
 <form id="comparison" class="no-print">
 <div class="field"><label for="testName">Test name (optional)</label><input type="text" id="testName" maxlength="120" placeholder="e.g. Checkout CTA comparison"></div>
 <div class="grid2">
-<div class="card"><p class="title">Control (A)</p><div class="field"><label for="aSize">Participants</label><input required type="number" min="1" max="1000000000" step="1" id="aSize"></div><div class="field"><label for="aOrders">Converters</label><input required type="number" min="0" step="1" id="aOrders"></div></div>
-<div class="card"><p class="title">Variant (B)</p><div class="field"><label for="bSize">Participants</label><input required type="number" min="1" max="1000000000" step="1" id="bSize"></div><div class="field"><label for="bOrders">Converters</label><input required type="number" min="0" step="1" id="bOrders"></div></div>
+<div class="card" role="group" aria-labelledby="armATitle"><p class="title" id="armATitle">Control (A)</p><div class="field"><label for="aSize">Participants</label><input required type="number" min="1" max="1000000000" step="1" id="aSize"></div><div class="field"><label for="aOrders">Converters</label><input required type="number" min="0" step="1" id="aOrders"></div></div>
+<div class="card" role="group" aria-labelledby="armBTitle"><p class="title" id="armBTitle">Variant (B)</p><div class="field"><label for="bSize">Participants</label><input required type="number" min="1" max="1000000000" step="1" id="bSize"></div><div class="field"><label for="bOrders">Converters</label><input required type="number" min="0" step="1" id="bOrders"></div></div>
 </div>
 <div class="grid2"><div><label for="comparisonAlpha">Alpha</label><input type="number" required id="comparisonAlpha" value="0.05" min="0.0001" max="0.2" step="any"></div><div><label for="comparisonAlternative">Pre-specified alternative</label><select id="comparisonAlternative"><option value="two-sided">Two-sided: A ≠ B</option><option value="greater">One-sided: B &gt; A</option><option value="less">One-sided: B &lt; A</option></select></div></div>
 <div class="field"><label for="comparisonSplit">Planned variant allocation (%) — optional</label><input type="number" id="comparisonSplit" min="5" max="95" step="any" aria-describedby="allocationHint" placeholder="e.g. 50"><p id="allocationHint" class="hint">Enter the pre-specified split only for a fixed-allocation experiment. A mismatch at α = 0.01 is a diagnostic, not a conversion effect.</p></div>
