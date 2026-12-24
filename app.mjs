@@ -73,7 +73,8 @@ $('usePlan').addEventListener('click',()=>{if(!plan)return;linkPlan(plan);show(f
 $('clearPlan').addEventListener('click',()=>{linkPlan(null);showStatus('planFileStatus','Plan removed. Results already added keep their plan check.');$('planFile').focus();});
 $('planFile').addEventListener('change',async()=>{const file=$('planFile').files[0];if(!file)return;try{
  if(file.size>MAX_PLAN_FILE_BYTES)throw Error('That file is too large to be a StatHarrier plan.');
- linkPlan(readPlanFile(await file.text()));showStatus('planFileStatus','');$('linkedPlan').focus();
+ const text=await file.text().catch(()=>{throw Error('The browser could not read that file. Check that it is still there and that the browser is allowed to open it, then choose it again.');});
+ linkPlan(readPlanFile(text));showStatus('planFileStatus','');$('linkedPlan').focus();
  }catch(err){showStatus('planFileStatus',err.message,true);}finally{$('planFile').value='';}});
 const RUN_TIMES=[7,14,21,28,42,56];
 function detectableByRunTime(p){

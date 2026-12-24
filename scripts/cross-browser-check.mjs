@@ -1,16 +1,19 @@
-// The main user journeys in Firefox, using standard WebDriver commands only.
-// Uses the runner's existing Firefox and geckodriver; no package install.
+// The main user journeys in Firefox or Safari, using standard WebDriver commands only.
+// Usage: node scripts/cross-browser-check.mjs firefox|safari
+// Uses the browser and driver already on the machine; no package install.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildPreview } from './build-preview.mjs';
 
+const browser = process.argv[2];
+if (!['firefox', 'safari'].includes(browser)) throw Error('Choose firefox or safari.');
 const MIME = { html: 'text/html; charset=utf-8', mjs: 'text/javascript; charset=utf-8', png: 'image/png' };
-const TAB = '\uE004', ENTER = '\uE007';
+const TAB = '\uE004', OPTION = '\uE00A', ENTER = '\uE007';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function freePort() {
@@ -21,8 +24,10 @@ async function freePort() {
   return port;
 }
 
-const tmp = await mkdtemp(join(tmpdir(), 'harrier-firefox-'));
-const preview = join(tmp, 'preview'), downloads = join(tmp, 'downloads');
+const tmp = await mkdtemp(join(tmpdir(), `harrier-${browser}-`));
+const preview = join(tmp, 'preview'), ownDownloads = join(tmp, 'downloads');
+// Safari always saves to the user's Downloads folder, so it is only run on a fresh CI machine.
+const downloads = browser === 'safari' ? join(homedir(), 'Downloads') : ownDownloads;
 let server, driver, session, base;
 async function command(method, path, body) {
   const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(60_000) });
@@ -31,7 +36,7 @@ async function command(method, path, body) {
   return value;
 }
 try {
-  await buildPreview(preview); await mkdir(downloads);
+  await buildPreview(preview); await mkdir(ownDownloads);
   const files = new Set((await readdir(preview)).filter(name => name !== 'preview-manifest.json'));
   server = createServer(async (request, response) => {
     const name = request.url === '/' ? 'index.html' : request.url.slice(1);
@@ -43,16 +48,18 @@ try {
 
   const port = await freePort();
   base = 'http://127.0.0.1:' + port;
-  const binary = process.env.GECKODRIVER_BIN || (process.env.GECKOWEBDRIVER ? join(process.env.GECKOWEBDRIVER, 'geckodriver') : 'geckodriver');
-  driver = spawn(binary, ['--host', '127.0.0.1', '--port', String(port)], { stdio: 'ignore' });
+  const geckodriver = process.env.GECKODRIVER_BIN || (process.env.GECKOWEBDRIVER ? join(process.env.GECKOWEBDRIVER, 'geckodriver') : 'geckodriver');
+  driver = browser === 'safari'
+    ? spawn('safaridriver', ['--port', String(port)], { stdio: 'inherit' })
+    : spawn(geckodriver, ['--host', '127.0.0.1', '--port', String(port)], { stdio: 'ignore' });
   let failed = null; driver.once('error', error => { failed = error; });
   for (let i = 0; ; i++) {
     if (failed) throw failed;
     if (await command('GET', '/status').then(status => status.ready, () => false)) break;
-    if (i > 100) throw Error('geckodriver did not start');
+    if (i > 100) throw Error('The browser driver did not start');
     await pause(100);
   }
-  const created = await command('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'firefox', 'moz:firefoxOptions': {
+  const options = browser === 'safari' ? {} : { 'moz:firefoxOptions': {
     args: ['-headless'],
     prefs: {
       'browser.download.folderList': 2, 'browser.download.dir': downloads, 'browser.helperApps.neverAsk.saveToDisk': 'application/json,text/markdown,text/csv',
@@ -60,7 +67,8 @@ try {
       // This is not network isolation: Firefox may have other background paths.
       'network.proxy.type': 1, 'network.proxy.http': '127.0.0.1', 'network.proxy.http_port': 9, 'network.proxy.ssl': '127.0.0.1', 'network.proxy.ssl_port': 9, 'network.proxy.no_proxies_on': '127.0.0.1',
     },
-  } } } });
+  } };
+  const created = await command('POST', '/session', { capabilities: { alwaysMatch: { browserName: browser, ...options } } });
   session = '/session/' + created.sessionId;
 
   const run = (script, ...args) => command('POST', session + '/execute/sync', { script, args });
@@ -74,18 +82,25 @@ try {
     await command('POST', `${session}/element/${id}/clear`, {});
     await command('POST', `${session}/element/${id}/value`, { text: String(value) });
   };
-  const press = async key => command('POST', session + '/actions', { actions: [{ type: 'key', id: 'keyboard', actions: [{ type: 'keyDown', value: key }, { type: 'keyUp', value: key }] }] });
+  const press = async (...keys) => command('POST', session + '/actions', { actions: [{ type: 'key', id: 'keyboard', actions: [...keys.map(value => ({ type: 'keyDown', value })), ...keys.toReversed().map(value => ({ type: 'keyUp', value }))] }] });
   const download = async (selector, name) => {
     await click(selector);
     for (let i = 0; i < 80; i++) { const body = await readFile(join(downloads, name), 'utf8').catch(() => ''); if (body) return body; await pause(100); }
     throw Error('No download: ' + name);
   };
 
+  // Safari can act on a key press just after WebDriver returns, so wait for the state.
+  const until = async (check, message) => {
+    for (let i = 0; i < 60; i++) { if (await check()) return; await pause(100); }
+    throw Error(message);
+  };
+
   await command('POST', session + '/url', { url });
   // Keyboard only: reach the planner tab and open it.
   await run('document.querySelector("#tabQuick").focus()');
-  await press(TAB); assert.equal(await active(), 'tabPlanner');
-  await press(ENTER); assert.equal(await run('return document.querySelector("#plannerSection").hidden'), false);
+  // By default Safari's Tab key skips buttons, and Option+Tab reaches them.
+  await (browser === 'safari' ? press(OPTION, TAB) : press(TAB)); await until(async () => await active() === 'tabPlanner', 'Tab did not reach the planner tab');
+  await press(ENTER); await until(() => run('return !document.querySelector("#plannerSection").hidden'), 'Enter did not open the planner');
   await click('#planBtn');
   assert.match(await text('#planMetrics'), /3,841/); assert.match(await text('#planCheck'), /not an exact test/); assert.equal(await count('#detectableRows tr'), 6);
   const plan = JSON.parse(await download('#exportPlan', 'statharrier-plan.json'));
@@ -93,8 +108,13 @@ try {
 
   // Load the plan file just saved.
   await click('#tabQuick');
-  await command('POST', `${session}/element/${await element('#planFile')}/value`, { text: join(downloads, 'statharrier-plan.json') });
-  for (let i = 0; i < 50 && await run('return document.querySelector("#linkedPlan").hidden'); i++) await pause(50);
+  const saved = join(downloads, 'statharrier-plan.json');
+  if (browser === 'safari') {
+    // Safari cannot read a file that WebDriver chose, even on a page with no code of ours, so pass the
+    // same contents as an in-memory file. Choosing a real file in Safari stays a manual check.
+    await run('const data = new DataTransfer(), input = document.querySelector("#planFile"); data.items.add(new File([arguments[0]], "statharrier-plan.json", { type: "application/json" })); input.files = data.files; input.dispatchEvent(new Event("change", { bubbles: true }))', await readFile(saved, 'utf8'));
+  } else await command('POST', `${session}/element/${await element('#planFile')}/value`, { text: saved });
+  await until(() => run('return !document.querySelector("#linkedPlan").hidden'), 'The saved plan did not load');
   assert.match(await text('#linkedPlanText'), /3,841 control/);
   for (const [id, value] of Object.entries({ testName: 'Synthetic <b>', aSize: 1000, aOrders: 100, bSize: 1000, bOrders: 130, comparisonSplit: 50 })) await type('#' + id, value);
   await click('#addBtn');
@@ -104,21 +124,22 @@ try {
   await type('#aOrders', 5000); await click('#addBtn');
   assert.equal(await active(), 'aOrders'); assert.match(await text('#compareStatus'), /Control converters must be a whole number/);
 
-  // Firefox windows have a minimum width, so this is not a phone or zoom check. Check the stacked layout just below its 760px breakpoint.
+  // Desktop windows have a minimum width, so this is not a phone or zoom check. Check the stacked layout just below its 760px breakpoint.
   await command('POST', session + '/window/rect', { width: 600, height: 900 });
   const layout = await run('return { width: innerWidth, content: document.documentElement.scrollWidth, cell: getComputedStyle(document.querySelector("#resultsTable td")).display }');
   assert.ok(layout.width <= 760, JSON.stringify(layout)); assert.ok(layout.content <= layout.width + 1, JSON.stringify(layout)); assert.equal(layout.cell, 'block');
-  const pdf = Buffer.from(await command('POST', session + '/print', { shrinkToFit: true }), 'base64');
-  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+  // Safari's driver has no print command, so printing from Safari stays a manual check.
+  const pdf = browser === 'safari' ? null : Buffer.from(await command('POST', session + '/print', { shrinkToFit: true }), 'base64');
+  if (pdf) assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
   const requested = await run('return performance.getEntriesByType("resource").map(entry => entry.name)');
   assert.ok(requested.every(name => name.startsWith(url) || name.startsWith('blob:' + url)), JSON.stringify(requested));
 
   if (process.env.BROWSER_EVIDENCE_DIR) {
     await mkdir(process.env.BROWSER_EVIDENCE_DIR);
-    await writeFile(join(process.env.BROWSER_EVIDENCE_DIR, 'comparison-firefox.pdf'), pdf, { flag: 'wx' });
-    await writeFile(join(process.env.BROWSER_EVIDENCE_DIR, 'comparison-firefox.png'), Buffer.from(await command('GET', session + '/screenshot'), 'base64'), { flag: 'wx' });
+    if (pdf) await writeFile(join(process.env.BROWSER_EVIDENCE_DIR, `comparison-${browser}.pdf`), pdf, { flag: 'wx' });
+    await writeFile(join(process.env.BROWSER_EVIDENCE_DIR, `comparison-${browser}.png`), Buffer.from(await command('GET', session + '/screenshot'), 'base64'), { flag: 'wx' });
   }
-  console.log(`Firefox ${created.capabilities.browserVersion}: planner, comparison, exports, field errors, narrow layout and print passed.`);
+  console.log(`${browser} ${created.capabilities.browserVersion}: planner, comparison, exports, field errors and narrow layout passed. ${pdf ? 'Print passed.' : 'Not checked: print and choosing a real plan file.'}`);
 } finally {
   if (session) await command('DELETE', session).catch(() => {});
   driver?.kill();
