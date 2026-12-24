@@ -95,22 +95,6 @@ try {
     throw Error(message);
   };
 
-  // TEMPORARY: is the page's script ready when the driver says the page has loaded?
-  {
-    const ready = () => run('return [document.readyState, document.querySelectorAll("#exampleButtons button").length === 4]');
-    const late = [];
-    for (let i = 0; i < 25; i++) {
-      await command('POST', session + '/url', { url });
-      const first = await ready();
-      if (!first[1]) {
-        await run('document.querySelector("#tabPlanner").click()');
-        let waited = 0; const start = Date.now(); while (!(await ready())[1] && waited < 5000) { await pause(5); waited = Date.now() - start; }
-        const early = await run('return !document.querySelector("#plannerSection").hidden'); await run('document.querySelector("#tabPlanner").click()');
-        late.push({ load: i, state: first[0], readyAfterMs: waited, earlyClickWorked: early, laterClickWorked: await run('return !document.querySelector("#plannerSection").hidden') });
-      }
-    }
-    console.log('PROBE', browser, 'script not ready after', late.length, 'of 25 loads', JSON.stringify(late));
-  }
   await command('POST', session + '/url', { url });
   // The driver can report the page as loaded before app.mjs has run, and a key press then does nothing.
   // The script draws these buttons, so once they exist it has run to the end.
