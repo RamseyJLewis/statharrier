@@ -75,3 +75,13 @@ test('no wording claims the plan came first or is genuine', () => {
     assert.match(interpret(r).join(' '), /You supplied this plan. StatHarrier cannot confirm when it was made/);
   }
 });
+
+test('any total past the plan carries the extension caution, and 10% is never called safe', () => {
+  const caution = /extended because of its results, this result is not reliable, however small the extension/;
+  assert.doesNotMatch(interpret(result(3841))[0], caution);
+  for (const [perArm, status] of [[3842, 'reached'], [4225, 'reached'], [4226, 'over'], [8000, 'over']]) {
+    const r = result(perArm);
+    assert.equal(r.planCheck.status, status, String(perArm)); assert.match(interpret(r)[0], caution); assert.match(resultsMarkdown([r], 'now'), caution);
+  }
+  assert.match(interpret(result(4226))[0], /not a tested safe limit/);
+});

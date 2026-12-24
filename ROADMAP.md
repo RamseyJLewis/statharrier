@@ -80,5 +80,6 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 - [x] Safari passes the main journeys at `7e641d6` ([run](https://github.com/RamseyJLewis/statharrier/actions/runs/51461589338/job/159057334769)). Print and choosing a real file are not covered.
 
 ## Sprint 15 — statistician's review
-- [x] A review pack states the methods, five questions with evidence, and cases to check independently. Tests keep its figures and quotes in step with the tool.
+- [x] A review pack states the methods, six questions with evidence, and cases to check independently. Tests keep its figures and quotes in step with the tool.
 - [ ] A qualified statistician answers it.
+- [x] After review of `c03878c`: any total above the plan carries the caution about results-driven extension, and the 10% prompt is described as a prompt, not a safe limit.

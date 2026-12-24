@@ -52,7 +52,15 @@ The two use different methods, so they can point different ways.
 - **Two-sided test at 5%, 95% interval:** across 72 designs, the chance of a disagreement was at most 1.44% (300 per arm, 5% against 7.5%) and typically 0.04%.
 - **One-sided test:** disagreement is expected. With 100 / 1,000 against 124 / 1,000 and B > A, p is 0.0444, but the interval runs from −0.37 to 5.18 percentage points. The page explains this in words. Should it show a one-sided bound instead?
 
-### 5. Is the wording right?
+### 5. Is the caution about running past the plan enough?
+
+When a result is checked against a saved plan, any total above the plan gets this caution:
+
+> If the test was extended because of its results, this result is not reliable, however small the extension.
+
+Above 10% over, the page also asks why. We chose 10% as a prompt. It is not a validated limit. The decision itself is not marked conditional, because the page cannot tell an innocent overrun from a results-driven one. Should it be?
+
+### 6. Is the wording right?
 
 Please read these, and mark anything a non-statistician could misread:
 
