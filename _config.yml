@@ -1,0 +1,10 @@
+# GitHub Pages serves this repository's root. Leave out everything that is not part of the page.
+# tests/preview-build.test.mjs keeps this in step with scripts/build-preview.mjs.
+exclude:
+  - AGENTS.md
+  - DEPLOYMENT.md
+  - README.md
+  - ROADMAP.md
+  - docs
+  - scripts
+  - tests

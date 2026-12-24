@@ -89,3 +89,9 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 - [x] A screen reader is told which arm a field belongs to. Before, "Participants" and "Converters" were each read twice with no difference.
 - [x] On narrow screens, a result's label that wraps no longer runs into the next one when text spacing is widened.
 - [x] The printed plan keeps its right border.
+
+## Sprint 17 — public preview candidate
+- [x] After review of `14d4569`: a plan file must state all seven inputs with the right type, and an allocation with many digits no longer looks edited after the page fills it in.
+- [x] The page says that no statistician has reviewed it.
+- [x] GitHub Pages is told to serve only the page's own files.
+- [ ] Ramsey approves publishing the exact commit, or keeps the original page.

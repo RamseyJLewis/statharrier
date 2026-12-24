@@ -1,6 +1,6 @@
 # StatHarrier private beta readiness
 
-Date: 2026-12-24. Status: **not ready to invite testers.** The software is close. The open items are reviews and decisions that need people. Nothing here approves a release, a deployment or an invitation.
+Date: 2026-12-24. Status: **not ready to invite testers.** The software is close. The open items are reviews and decisions that need people. Nothing here approves a release, a deployment or an invitation. A public development preview, if Ramsey approves one, is not this beta and closes no gate below.
 
 ## What the beta offers
 

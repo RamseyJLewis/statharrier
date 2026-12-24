@@ -7,6 +7,12 @@
 - CI runs only fixture tests and packages the exact web allowlist. It uploads a seven-day review artifact (no AWS credentials, OIDC permission, provider calls, or publishing). Reviewers may serve the archive locally on localhost; use only synthetic inputs.
 - Artifact manifest lists byte-level SHA-256 checksums and explicitly marks preview non-production. Never upload the repository root or legacy console scripts.
 
+## Public development preview (not approved)
+- GitHub Pages serves the root of `main` through Jekyll, so a merge to `main` publishes. `_config.yml` leaves out everything except the preview files. A test compares it with the build's allowlist, so a new file fails CI until it is placed on one side.
+- To check it, build with the Jekyll version GitHub Pages uses (3.10.0) and compare the output with `preview-manifest.json`.
+- Rollback: `git revert -m 1 <merge commit>` on `main` brings back the original calculator.
+- Publishing needs Ramsey's approval of the exact commit. The page must keep saying that no statistician has reviewed it until one has.
+
 ## Production architecture (future, separate review)
 - Central Harrier CX portal links to individual tool origins; proposed route: `stats.<approved-domain>`. Domain ownership and name availability not assumed. Distinct origins and per-product AWS roles keep tools independently deployable.
 - Private S3 origin with Block Public Access, CloudFront Origin Access Control, HTTPS, versioned immutable release prefixes and security headers (CSP, referrer policy, frame-ancestors, nosniff). Test CSP against actual app; no external analytics/font calls by default.

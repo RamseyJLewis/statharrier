@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compareProportions, planSample, resultsCsv } from '../stats-core.mjs';
-import { SUPPORTED_PLAN_SCHEMAS, checkAgainstPlan, readPlanFile } from '../plan-link.mjs';
+import { SUPPORTED_PLAN_SCHEMAS, checkAgainstPlan, percentText, readPlanFile } from '../plan-link.mjs';
 import { decision, interpret, resultsMarkdown } from '../report.mjs';
 
 const plan = planSample({ aRate: .1, bRate: .12, dailyTraffic: 1000 });
@@ -18,6 +18,28 @@ test('a saved plan loads from its inputs, and anything edited, damaged or unrela
   for (const text of ['', 'not json', 'null', '[]', '{}', '{"schema":"harrier-stats-results/5"}', '{"schema":7}']) assert.throws(() => readPlanFile(text), /not a StatHarrier plan/);
   for (const bad of [{ aSize: 100 }, { bSize: 1 }, { bRate: .13 }]) assert.throws(() => readPlanFile(file(bad)), /do not match/);
   for (const bad of [{ alpha: '0.05' }, { aRate: null }, { alternative: 'maybe' }, { dailyTraffic: 1e99 }]) assert.throws(() => readPlanFile(file(bad)), /missing or unsupported/);
+});
+
+test('a plan file must state every input itself, with the right type', () => {
+  // Each default below would otherwise be filled in silently.
+  for (const key of ['aRate', 'bRate', 'variantShare', 'alpha', 'power', 'alternative', 'dailyTraffic']) {
+    assert.throws(() => readPlanFile(file({ [key]: undefined })), /missing or unsupported/, 'missing ' + key);
+    for (const bad of [null, [], {}, true, key === 'alternative' ? 1 : String(plan[key])]) assert.throws(() => readPlanFile(file({ [key]: bad })), /missing or unsupported/, key + ' as ' + JSON.stringify(bad));
+  }
+});
+
+test('an unedited allocation survives the trip through the form field', () => {
+  const shares = [.5, .07, .29, .1 + .2, 1 / 3, .50123456789, .05, .95, ...Array.from({ length: 2000 }, (_, i) => .05 + .9 * ((i * .6180339887498949) % 1))];
+  for (const variantShare of shares) {
+    const made = planSample({ aRate: .1, bRate: .12, dailyTraffic: 1000, variantShare });
+    const read = Number(percentText(variantShare)) / 100;
+    assert.ok(read >= .05 && read <= .95, String(variantShare));
+    const r = compareProportions({ aSize: made.aSize, aOrders: 400, bSize: made.bSize, bOrders: 480, variantShare: read });
+    assert.deepEqual(checkAgainstPlan(made, r).changedSettings, [], String(variantShare));
+  }
+  assert.equal(percentText(.5), '50'); assert.equal(percentText(.07), '7');
+  const edited = compareProportions({ aSize: 4000, aOrders: 400, bSize: 4000, bOrders: 480, variantShare: .500001 });
+  assert.deepEqual(checkAgainstPlan(plan, edited).changedSettings, ['allocation']);
 });
 
 test('only reviewed plan versions are accepted', () => {

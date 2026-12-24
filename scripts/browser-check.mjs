@@ -62,6 +62,9 @@ await runBrowserChecks(async b=>{
  assert.equal(await b.hidden('#quickSection'),false);assert.equal(await b.active(),'linkedPlan');assert.match(await b.read('#linkedPlanText'),/3,841 control and 3,841 variant/);
  for(const [id,v] of Object.entries({testName:'Early read',aSize:1000,aOrders:100,bSize:1000,bOrders:130}))await b.set('#'+id,v);
  await b.click('#addBtn');assert.match(await b.read('#compareStatus'),/early look/);assert.match(await b.read('#readings li:last-child'),/2,000 of 7,682 planned/);assert.match(await b.read('#bodyRows tr:last-child'),/Conditional: reject equality/);
+ // An allocation with many digits must not look edited after the page fills it in itself.
+ await b.click('#clearPlan');await b.click('#tabPlanner');await b.set('#split',50.123456789);await b.click('#planBtn');await b.click('#usePlan');await b.click('#addBtn');assert.match(await b.read('#readings li:last-child'),/Early look/);assert.doesNotMatch(await b.read('#readings li:last-child'),/differ from the plan/);await b.click('#bodyRows tr:last-child button');
+ assert.match(await b.read('.preview-note'),/No statistician has reviewed this tool yet/);
  await b.click('#clearPlan');assert.equal(await b.hidden('#linkedPlan'),true);assert.equal(await b.active(),'planFile');
  // A file the browser cannot read gets a useful message, not the browser's internal one.
  await b.evaluate('const read=File.prototype.text;File.prototype.text=()=>Promise.reject(new DOMException("internal","NotReadableError"));const data=new DataTransfer();data.items.add(new File(["{}"],"plan.json"));const input=document.querySelector("#planFile");input.files=data.files;input.dispatchEvent(new Event("change"));File.prototype.text=read;');

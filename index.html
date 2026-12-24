@@ -35,7 +35,8 @@
   }
   h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 500; letter-spacing: -.045em; margin: 8px 0 4px; }
   .tagline { font-size: 19px; line-height: 1.35; margin: 10px 0 6px; }
-  .subtitle { font-size: 16px; color: var(--text-secondary); margin: 0 0 1.5rem; }
+  .subtitle { font-size: 16px; color: var(--text-secondary); margin: 0 0 .75rem; }
+  .preview-note { font-size: 14px; line-height: 1.5; margin: 0 0 1.5rem; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); }
   label { font-size: 14px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
   input[type="text"], input[type="number"], select {
     width: 100%; height: 42px; border-radius: var(--radius);
@@ -173,6 +174,7 @@
 <h1 class="hx-product-title"><img class="hx-product-mark" src="./product-mark.png" width="48" height="48" alt="">StatHarrier</h1>
 <p class="tagline">Plan the experiment. Know what the result means.</p>
 <p class="subtitle">Compare binary conversion rates and plan a fixed-horizon experiment. Reference-tested preview; not a sequential or multiple-comparison method.</p>
+<p class="preview-note"><strong>Development preview.</strong> No statistician has reviewed this tool yet. Don't rely on it alone for a decision that matters.</p>
 <div class="toolbar no-print" role="group" aria-label="Calculator views">
 <button id="tabQuick" class="active" aria-pressed="true">Compare results</button><button id="tabPlanner" aria-pressed="false">Power &amp; sample size</button><button id="printBtn" class="print-btn">Print / save PDF</button>
 </div>

@@ -4,7 +4,7 @@ import { mkdtemp, rm, readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { buildPreview } from '../scripts/build-preview.mjs';
+import { buildPreview, previewFiles } from '../scripts/build-preview.mjs';
 
 test('preview packages only the intended web files and verifies checksums', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'harrier-preview-'));
@@ -26,4 +26,13 @@ test('preview packages only the intended web files and verifies checksums', asyn
   } finally {
     await rm(temp, { recursive: true, force: true });
   }
+});
+
+// GitHub Pages serves this repository's root, so everything outside the page itself must be excluded by name.
+test('GitHub Pages is told to leave out everything that is not part of the page', async () => {
+  const root = new URL('../', import.meta.url);
+  const excluded = [...(await readFile(new URL('_config.yml', root), 'utf8')).matchAll(/^  - "?([^"\n]+)"?$/gm)].map(m => m[1]);
+  // Jekyll skips names that start with a dot or an underscore. The rest are local build output, never committed.
+  const served = (await readdir(root)).filter(name => !/^([._]|dist-preview$|browser-evidence)/.test(name) && !excluded.includes(name));
+  assert.deepEqual(served.sort(), previewFiles.map(([source]) => source).sort());
 });

@@ -1,7 +1,7 @@
 import {compareProportions,planSample,resultsCsv,smallestDetectableChange} from './stats-core.mjs';
 import {checkPlan} from './finite-sample.mjs';
 import {EXAMPLES,EXAMPLE_SETTINGS,exportRows} from './examples.mjs';
-import {MAX_PLAN_FILE_BYTES,checkAgainstPlan,readPlanFile} from './plan-link.mjs';
+import {MAX_PLAN_FILE_BYTES,checkAgainstPlan,percentText,readPlanFile} from './plan-link.mjs';
 import {DIRECTION,TOOL_VERSION,allocationText,confidence,decision,formatP,interpret,pct,pp,ratePair,resultsDocument,resultsMarkdown} from './report.mjs';
 const $=id=>document.getElementById(id);
 const results=[];let plan=null;let linkedPlan=null;let nextId=1;
@@ -66,7 +66,7 @@ $('comparison').addEventListener('input',showExamples);
 function linkPlan(next){
  linkedPlan=next;$('linkedPlan').hidden=!next;$('planFileField').hidden=!!next;showExamples();
  if(!next)return;
- $('comparisonAlpha').value=String(next.alpha);$('comparisonAlternative').value=next.alternative;$('comparisonSplit').value=String(Number((100*next.variantShare).toFixed(6)));
+ $('comparisonAlpha').value=String(next.alpha);$('comparisonAlternative').value=next.alternative;$('comparisonSplit').value=percentText(next.variantShare);
  $('linkedPlanText').textContent='Checking new results against your plan: '+next.aSize.toLocaleString()+' control and '+next.bSize.toLocaleString()+' variant participants, '+pct(next.aRate)+' → '+pct(next.bRate)+', α '+next.alpha+', '+DIRECTION[next.alternative]+'. Alpha, alternative and allocation are filled in for you.';
 }
 $('usePlan').addEventListener('click',()=>{if(!plan)return;linkPlan(plan);show(false);$('linkedPlan').focus();});
