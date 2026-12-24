@@ -16,7 +16,7 @@ It does not support early stopping, more than two variants, revenue or other con
 | Finite-sample check of the test | Engineering check done. Not statistician approval | ChatGPT accepted the boundary fix at `6973e51` |
 | Results explained without common misreadings | Engineering review done | A practitioner reads the wording in `report.mjs` |
 | Automated phone, focus and print checks | Done | Chrome runs the full set in CI. Firefox and Safari run the main journeys at 600px and wider, without print in Safari. None of them proves network isolation |
-| Qualified statistician's review | Open | Name a reviewer. Questions are listed below |
+| Qualified statistician's review | Open | Name a reviewer and send them the [review pack](STATISTICIAN-REVIEW.md) |
 | Manual VoiceOver and NVDA pass | Open | On the final combined version |
 | Manual keyboard-only pass | Open | On the final combined version |
 | Manual Safari and Firefox check | Open | On the final combined version. The automated Safari check cannot choose a real file: Safari's automation could not read one even on a page with none of our code ([run 51454265236](https://github.com/RamseyJLewis/statharrier/actions/runs/51454265236)), so load a saved plan by hand in Safari. Its driver cannot print either, so print from Safari by hand. Include phone size and zoom |
@@ -27,13 +27,6 @@ It does not support early stopping, more than two variants, revenue or other con
 | Invitations | Open | Ramsey approves, after every gate above is closed |
 
 Each gate closes on its own. Passing one does not imply another.
-
-## Questions for the statistician
-
-1. Is the pooled z-test with a five-observation screen acceptable for this audience, given a worst enumerated false-positive rate of 5.87% at alpha 5% and 1.56% at alpha 1% on our grid?
-2. Should enumerated power replace the 20-observation planning guard where a plan can be enumerated? The guard roughly doubles some plans.
-3. Should sparse data get an exact test, or stay descriptive only?
-4. Is a two-sided interval beside a one-sided test clear enough, or should a one-sided bound be added?
 
 ## Tester script (about 15 minutes, made-up numbers only)
 

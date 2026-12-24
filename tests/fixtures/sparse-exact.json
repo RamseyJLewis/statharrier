@@ -1,0 +1,50 @@
+{
+ "generator": "SciPy 1.17.0",
+ "cases": [
+  {
+   "aOrders": 2,
+   "aSize": 400,
+   "bOrders": 9,
+   "bSize": 400,
+   "fisher": 0.0636,
+   "boschloo": 0.0561,
+   "barnard": 0.0353
+  },
+  {
+   "aOrders": 0,
+   "aSize": 100,
+   "bOrders": 10,
+   "bSize": 100,
+   "fisher": 0.0015,
+   "boschloo": 0.001,
+   "barnard": 0.0014
+  },
+  {
+   "aOrders": 4,
+   "aSize": 1000,
+   "bOrders": 14,
+   "bSize": 1000,
+   "fisher": 0.0302,
+   "boschloo": 0.0274,
+   "barnard": 0.0189
+  },
+  {
+   "aOrders": 3,
+   "aSize": 200,
+   "bOrders": 10,
+   "bSize": 200,
+   "fisher": 0.087,
+   "boschloo": 0.0736,
+   "barnard": 0.051
+  },
+  {
+   "aOrders": 1,
+   "aSize": 500,
+   "bOrders": 6,
+   "bSize": 500,
+   "fisher": 0.1237,
+   "boschloo": 0.1117,
+   "barnard": 0.062
+  }
+ ]
+}
