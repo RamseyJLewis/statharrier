@@ -130,7 +130,7 @@ try {
   // Desktop windows have a minimum width, so this is not a phone or zoom check. Check the stacked layout just below its 760px breakpoint.
   await command('POST', session + '/window/rect', { width: 600, height: 900 });
   const layout = await run('return { width: innerWidth, content: document.documentElement.scrollWidth, cell: getComputedStyle(document.querySelector("#resultsTable td")).display }');
-  assert.ok(layout.width <= 760, JSON.stringify(layout)); assert.ok(layout.content <= layout.width + 1, JSON.stringify(layout)); assert.equal(layout.cell, 'block');
+  assert.ok(layout.width <= 760, JSON.stringify(layout)); assert.ok(layout.content <= layout.width + 1, JSON.stringify(layout)); assert.equal(layout.cell, 'flow-root');
   // Safari's driver has no print command, so printing from Safari stays a manual check.
   const pdf = browser === 'safari' ? null : Buffer.from(await command('POST', session + '/print', { shrinkToFit: true }), 'base64');
   if (pdf) assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
