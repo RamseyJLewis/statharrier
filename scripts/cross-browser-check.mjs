@@ -89,32 +89,32 @@ try {
     throw Error('No download: ' + name);
   };
 
-  // Safari can act on a key press just after WebDriver returns, so wait for the state.
+  // Drivers can return before the page has reacted, so wait for the state.
   const until = async (check, message) => {
     for (let i = 0; i < 60; i++) { if (await check()) return; await pause(100); }
     throw Error(message);
   };
 
-  await command('POST', session + '/url', { url });
-  // TEMPORARY: how often does Enter get lost, and does releasing the keys help?
-  if (browser === 'safari') {
-    await run('window.keys = []; for (const t of ["keydown", "keyup", "click"]) document.addEventListener(t, e => keys.push([t, e.key ?? "", e.altKey, document.activeElement.id, document.hasFocus()].join("/")), true)');
-    for (const release of [false, true, false, true]) {
-      let lost = 0, noFocus = 0; const examples = [];
-      for (let i = 0; i < 15; i++) {
-        await run('keys.length = 0; document.querySelector("#tabQuick").click(); document.querySelector("#tabQuick").focus()');
-        await press(OPTION, TAB); if (release) await command('DELETE', session + '/actions');
-        for (let j = 0; j < 10 && await active() !== 'tabPlanner'; j++) await pause(50);
-        if (await active() !== 'tabPlanner') { noFocus++; examples.push(await run('return keys.join(" ")')); continue; }
-        await press(ENTER); if (release) await command('DELETE', session + '/actions');
-        let open = false; for (let j = 0; j < 10 && !open; j++) { open = await run('return !document.querySelector("#plannerSection").hidden'); if (!open) await pause(50); }
-        if (!open) { lost++; examples.push(await run('return keys.join(" ")')); }
-        else if (i === 0) examples.push('ok: ' + await run('return keys.join(" ")'));
+  // TEMPORARY: is the page's script ready when the driver says the page has loaded?
+  {
+    const ready = () => run('return [document.readyState, document.querySelectorAll("#exampleButtons button").length === 4]');
+    const late = [];
+    for (let i = 0; i < 25; i++) {
+      await command('POST', session + '/url', { url });
+      const first = await ready();
+      if (!first[1]) {
+        await run('document.querySelector("#tabPlanner").click()');
+        let waited = 0; const start = Date.now(); while (!(await ready())[1] && waited < 5000) { await pause(5); waited = Date.now() - start; }
+        const early = await run('return !document.querySelector("#plannerSection").hidden'); await run('document.querySelector("#tabPlanner").click()');
+        late.push({ load: i, state: first[0], readyAfterMs: waited, earlyClickWorked: early, laterClickWorked: await run('return !document.querySelector("#plannerSection").hidden') });
       }
-      console.log('PROBE release', release, 'no focus', noFocus, 'Enter lost', lost, 'of 15', JSON.stringify(examples.slice(0, 3)));
     }
-    await run('document.querySelector("#tabQuick").click()');
+    console.log('PROBE', browser, 'script not ready after', late.length, 'of 25 loads', JSON.stringify(late));
   }
+  await command('POST', session + '/url', { url });
+  // The driver can report the page as loaded before app.mjs has run, and a key press then does nothing.
+  // The script draws these buttons, so once they exist it has run to the end.
+  await until(async () => await count('#exampleButtons button') === 4, 'The page script did not start');
   // Keyboard only: reach the planner tab and open it.
   await run('document.querySelector("#tabQuick").focus()');
   // By default Safari's Tab key skips buttons, and Option+Tab reaches them.
