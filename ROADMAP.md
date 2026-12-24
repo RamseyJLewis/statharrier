@@ -78,3 +78,7 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 - [x] A plan file the browser cannot read gives a useful message.
 - [x] Safari's automation cannot read a file it chose, even on a bare page, while the page loads the same plan from memory ([run 51454265236](https://github.com/RamseyJLewis/statharrier/actions/runs/51454265236)). The check therefore uses an in-memory file, and choosing a real file stays manual.
 - [x] Safari passes the main journeys at `7e641d6` ([run](https://github.com/RamseyJLewis/statharrier/actions/runs/51461589338/job/159057334769)). Print and choosing a real file are not covered.
+
+## Sprint 15 — statistician's review
+- [x] A review pack states the methods, five questions with evidence, and cases to check independently. Tests keep its figures and quotes in step with the tool.
+- [ ] A qualified statistician answers it.
