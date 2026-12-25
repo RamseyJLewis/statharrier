@@ -2,6 +2,12 @@
 
 **Status:** synthetic preview only. No production release, DNS purchase, cloud account changes, deployment role, customer/vendor requests, or paid calls are approved or enabled by this change. Harrier CX and product names are provisional.
 
+## Access model (future release; no access change approved)
+
+The existing browser-only calculator, statistical comparisons, planning, examples, diagnostics and exports are intended to remain free without an account. Public preview changes require exact-commit publishing approval; the existing public preview remains unchanged.
+
+Continue improving numerical methods, planning, reporting and practitioner workflows. No existing capability is gated; a future server feature would need its own approved purpose and controls. Preview-state labels must match actual access. Distinct verified account, feature permission, current security-enabled state, revocation, ownership, quota and cost checks belong on the server for any advanced action. Only Ramsey may hold the private Founder administrative role; an invite is never an admin grant. Public release, hosting, any provider activation and usage spending require separate explicit approval. No subscription or payment infrastructure.
+
 ## Preview
 - Run `node --test tests/*.test.mjs` and `node scripts/build-preview.mjs` with Node 24. The build requires a fresh `dist-preview/` path; remove only that generated directory yourself before rebuilding.
 - CI runs only fixture tests and packages the exact web allowlist. It uploads a seven-day review artifact (no AWS credentials, OIDC permission, provider calls, or publishing). Reviewers may serve the archive locally on localhost; use only synthetic inputs.

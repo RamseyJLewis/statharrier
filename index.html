@@ -167,7 +167,7 @@
 .hx-product-mark{display:block;width:48px;height:48px;flex-shrink:0}
 @media(max-width:400px){.hx-product-mark{width:40px;height:40px}.hx-product-title{gap:9px}}
 @media print{.hx-product-mark,.hx-brand-mark{display:none}}
-</style>
+.founder-access a{color:var(--text-primary);text-decoration:underline;text-underline-offset:3px}.founder-access a:focus-visible{outline:2px solid currentColor;outline-offset:4px}.founder-access{margin-top:24px}\n</style>
 </head>
 <body><main id="page">
 <div class="brand"><img class="hx-brand-mark" src="./harrier-mark.png" width="34" height="34" alt=""> HARRIER CX <span> / EXPERIMENTATION</span></div>
@@ -219,4 +219,4 @@
 <table id="detectableTable" aria-labelledby="detectableTitle"><thead><tr><th scope="col">Run time</th><th scope="col">Variant rate</th><th scope="col">Change</th></tr></thead><tbody id="detectableRows"></tbody></table></div><div class="button-row no-print"><button id="usePlan">Use this plan for results</button><button id="exportPlan">Export plan JSON</button></div></div>
 <details class="details-note"><summary>Planning method and limitations</summary><p>Normal approximation using pooled variance under the null and unpooled variance under the specified alternative, with conservative integer rounding and at least 20 expected observations per success/failure cell under both modeled hypotheses. This planning guard reduces the risk of sparse observed results; it does not provide exact power or guarantee eligibility. The approximate power can differ from the finite-sample probability of a significant result, so the enumerated power is shown beside it whenever the plan is small enough to compute. Enumeration assumes independent binomial outcomes at exactly the entered rates. It is a numerical sum, not an exact test or a guarantee. The z-test itself is approximate: its false-positive rate can be above or below alpha, most noticeably with one-sided tests, small alpha, few conversions or very uneven splits. Estimated duration is time to satisfy both arms; it is not a stopping rule or a guarantee. Allow for full business cycles, ramp, exclusions, lost observations and pre-specified decision rules.</p></details>
 </section>
-</main><script type="module" src="./app.mjs"></script></body></html>
+<section class="no-print founder-access" aria-labelledby="founder-access-title"><h2 id="founder-access-title">Access</h2><p>The calculator stays free without an account. Statistical review and release gates still apply.</p><p><a href="https://ramseyjlewis.com/contact/">Request Founder Access</a> — contact Ramsey about advanced capabilities across Harrier CX. No invitation provides administrator access.</p></section></main><script type="module" src="./app.mjs"></script></body></html>
