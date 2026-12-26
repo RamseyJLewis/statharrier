@@ -28,11 +28,11 @@ test('preview packages only the intended web files and verifies checksums', asyn
   }
 });
 
-// GitHub Pages serves this repository's root, so everything outside the page itself must be excluded by name.
-test('GitHub Pages is told to leave out everything that is not part of the page', async () => {
+// GitHub Pages serves this repository's root, so everything except the redirect page must be excluded by name.
+test('GitHub Pages is told to leave out everything except the redirect page', async () => {
   const root = new URL('../', import.meta.url);
   const excluded = [...(await readFile(new URL('_config.yml', root), 'utf8')).matchAll(/^  - "?([^"\n]+)"?$/gm)].map(m => m[1]);
   // Jekyll skips names that start with a dot or an underscore. The rest are local build output, never committed.
   const served = (await readdir(root)).filter(name => !/^([._]|dist-preview$|browser-evidence)/.test(name) && !excluded.includes(name));
-  assert.deepEqual(served.sort(), previewFiles.map(([source]) => source).sort());
+  assert.deepEqual(served, ['pages']);
 });

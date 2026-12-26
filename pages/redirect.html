@@ -1,0 +1,36 @@
+---
+# The one page GitHub Pages publishes from this repository. It sends visitors to StatHarrier's own address.
+# Set `target` here and nowhere else. tests/pages-redirect.test.mjs checks it.
+layout: null
+permalink: /index.html
+target: https://stat.harriercx.com/
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="refresh" content="0; url={{ page.target }}">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="{{ page.target }}">
+<title>StatHarrier has moved | Harrier CX</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 2rem 1rem; background: #101820; color: #f1f5f9; font: 16px/1.5 'IBM Plex Sans', system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 1.5rem; background: #1a2832; border: 1px solid #344653; border-radius: 5px; overflow-wrap: anywhere; }
+  h1 { margin: 0 0 .5rem; font-size: 1.75rem; font-weight: 500; }
+  p { margin: 0 0 1rem; color: #c0cdd5; }
+  p:last-child { margin: 0; }
+  a { color: #a5d8ef; }
+  a:focus-visible { outline: 2px solid #a5d8ef; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+<h1>StatHarrier has moved</h1>
+<p>You should be taken to the new address automatically. If not, use this link.</p>
+<p><a href="{{ page.target }}">Open StatHarrier at {{ page.target }}</a></p>
+</main>
+</body>
+</html>
