@@ -1,5 +1,6 @@
-# GitHub Pages serves this repository's root. Leave out everything that is not part of the page.
-# tests/preview-build.test.mjs keeps this in step with scripts/build-preview.mjs.
+# GitHub Pages builds this repository's root. It publishes one page, pages/redirect.html, as the site's
+# index.html. The calculator itself is hosted elsewhere, so its files are left out here.
+# tests/preview-build.test.mjs fails if a new root file would be published.
 exclude:
   - AGENTS.md
   - DEPLOYMENT.md
@@ -8,3 +9,12 @@ exclude:
   - docs
   - scripts
   - tests
+  - index.html
+  - app.mjs
+  - stats-core.mjs
+  - finite-sample.mjs
+  - examples.mjs
+  - plan-link.mjs
+  - report.mjs
+  - harrier-mark.png
+  - product-mark.png
