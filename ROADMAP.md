@@ -89,7 +89,7 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 - [x] The Safari check waits for the page script before pressing keys. It had failed on and off because the driver reported the page as loaded first ([measured](https://github.com/RamseyJLewis/statharrier/pull/18)).
 
 ## Sprint 15 — statistician's review
-- [x] A review pack states the methods, six questions with evidence, and cases to check independently. Tests keep its figures and quotes in step with the tool.
+- [x] A review pack states the methods, seven questions with evidence, and cases to check independently. Tests keep its figures and quotes in step with the tool.
 - [ ] A qualified statistician answers it.
 - [x] After review of `c03878c`: any total above the plan carries the caution about results-driven extension, and the 10% prompt is described as a prompt, not a safe limit.
 

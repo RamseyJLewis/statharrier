@@ -70,6 +70,10 @@ Please read these, and mark anything a non-statistician could misread:
 
 Then try the four examples on the page and read what each one says.
 
+### 7. Should very small alpha values stay available for uneven splits?
+
+The page accepts α from 0.0001 to 0.2. With 3,800 against 200 participants, a true 3% rate in both arms and a one-sided test, enumeration gives a false-positive rate of about 1.6 times α at 0.01, 3.0 times at 0.001 and 6.1 times at 0.0001. In the case we tried, the page showed its low-count caution. Please reproduce this, then say whether to keep the range, change the warnings or raise the minimum α.
+
 ## Check it yourself
 
 Compare the page with your own software. These cases cover the ordinary, uneven and one-sided paths:
@@ -91,7 +95,3 @@ python tests/generate-sparse-exact.py
 ## Your answer
 
 Please return your name or role, the commit you reviewed, an answer to each question, and anything that should stop a private beta. Your review covers the methods and wording at that commit. It does not approve a release.
-
-## Additional review question (December 25)
-
-The independent engineering review found that the accepted very small alpha values with an uneven split warrant statistical review (3,800 vs 200, both true conversion rates 3%, one-sided). Under its numerical model, the rejection rate was approximately 6.1× nominal at alpha 0.0001, 3.0× at 0.001 and 1.6× at 0.01. The low-count caution was shown. Please independently reproduce, assess the appropriateness of the approximation, and recommend whether to keep the range, revise warnings or raise the minimum alpha. This is not a claim of qualified validation; the decision remains open.
