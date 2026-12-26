@@ -1,5 +1,13 @@
 # StatHarrier — build roadmap
 
+## Product direction — December 25, 2026
+
+The existing browser-only calculator, statistical comparisons, planning, examples, diagnostics and exports are intended to remain free without an account.
+
+Prioritize qualified statistician sign-off, exact reference checks, accessible interaction, examples and export reliability. Keep comparisons and planning account-free. Founder Mode is not required to use any existing calculation.
+
+Maintain separate public, invited-member and private founder access. Invited users never acquire administrator privileges. Use server-side identity, role, explicit entitlements, operation scope, ownership and fail-closed gating for future advanced requests; no disabling UI controls as a security mechanism. Founder use is also subject to all feature-specific approvals, configurable quotas and hard spending ceilings. No subscription, payment processing or pricing tiers. Public preview changes require exact-commit publishing approval; the existing public preview remains unchanged.
+
 ## Current state
 Original browser-only calculator (`index.html`) handles two-group conversion comparisons and a modeled duration sweep. The first Harrier CX draft rebrands/restyles it, escapes test names, rejects impossible/noninteger/sparse counts, prevents zero-variance normal results, validates planner inputs, and labels the existing sweep as exploratory rather than a power calculation. No original statistics method has been independently validated. Existing p-value method is an unpooled normal approximation; evaluate/document it before release.
 

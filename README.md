@@ -22,6 +22,14 @@ The preview offers:
 
 Sparse samples, early stopping, repeated observations and multiple comparisons can invalidate conclusions. Planning estimates are not guarantees.
 
+## Free-first access and Founder Mode
+
+The existing browser-only calculator, statistical comparisons, planning, examples, diagnostics and exports are intended to remain free without an account.
+
+Continue improving numerical methods, planning, reporting and practitioner workflows. No existing capability is gated; a future server feature would need its own approved purpose and controls.
+
+[Request Founder Access](https://ramseyjlewis.com/contact/) to contact Ramsey directly about advanced access. Requests are not sign-up, payment or administrative privileges. Existing preview access and release gates stay unchanged; no paid service, public access change or production deployment is authorized.
+
 ## Tech stack
 
 - **App:** HTML, CSS and JavaScript, as native browser modules. No framework, bundler or runtime dependencies.
