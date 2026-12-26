@@ -16,7 +16,8 @@ Continue improving numerical methods, planning, reporting and practitioner workf
 ## Public development preview (not approved)
 - GitHub Pages serves the root of `main` through Jekyll, so a merge to `main` publishes. `_config.yml` leaves out everything except the preview files. A test compares it with the build's allowlist, so a new file fails CI until it is placed on one side.
 - To check it, build with the Jekyll version GitHub Pages uses (3.10.0) and compare the output with `preview-manifest.json`.
-- Rollback: `git revert -m 1 <merge commit>` on `main` brings back the original calculator.
+- Existing Pages source is merge `c907ee3d5b294d7bd63ba6dbec48df927e5e28fc`; reverting a regular merge with the correct parent, or reverting a squash commit without `-m`, restores the immediate predecessor, not necessarily the original calculator. Rehearse in a scratch checkout, compare the static output to the recorded predecessor, and obtain separate approval before changing main.
+- Ramsey selected https://stats-harrier.jazzyweaver6.chatgpt.site as the canonical public address. Keep the existing Pages calculator unchanged until the new Sites build is approved, public and signed-out verified; then separately review the redirect artifact from Pages to that fixed URL, its accessible fallback link and rollback to the recorded Pages version. Do not merge this calculator PR to auto-publishing main merely to release the Sites build.
 - Publishing needs Ramsey's approval of the exact commit. The page must keep saying that no statistician has reviewed it until one has.
 
 ## Production architecture (future, separate review)
@@ -32,3 +33,14 @@ Continue improving numerical methods, planning, reporting and practitioner workf
 Independent statistical reference fixtures, fixed-horizon assumptions, confidence intervals and power planning, responsive/keyboard/print acceptance.
 - Real-browser desktop/mobile keyboard, accessibility, no unexpected network requests, and content verification.
 - Peer review of code, threat model, and deployment/rollback procedure; then explicit user authorization for actual account changes, DNS, vendor contacts, spend, and release. Do not merge simply because preview CI passes.
+
+## Current ChatGPT Sites release and rollback (proposed, approval required)
+
+StatHarrier is rehearsed at https://stats-harrier.jazzyweaver6.chatgpt.site, owner-only. The recorded current rehearsal version is `appgprj_6b2ad15b72988191be797353cd3cc9f1~appgver_c338cf89fac8819195a2a87b0191f940`; the retained earlier owner-only version is `appgprj_6b2ad15b72988191be797353cd3cc9f1~appgver_7e0e0464c4f48191ae93f2347db1a895`. Neither is a public rollback target: the current release findings are open. A new fixed package requires a new exact artifact receipt, delta review and human gates.
+
+1. Before publication, Ramsey records the exact final version, manifest/artifact digest, reviewed audience, current private access policy and explicit rollback decision in the release ledger. Verify the native Sites version/source and successful deployment. Use only the approved owner-only rehearsal until gates pass.
+2. Ramsey, as owner, is the rollback operator; an authorized assistant may execute only the separately approved actions. On a broken workflow, material content/security regression, incorrect scope, unexpected network/storage access or public link failure, stop rollout and immediately return the affected Site to owner-only access using the native access setting. Confirm owner-only policy, no external users/groups, and signed-out refusal; withdraw the portal from public access too if a canonical tool cannot be reached. Do not use a prior known-defective version as a public fallback.
+3. If recovery of the private rehearsal itself is needed, after explicit approval restore the retained exact version above using Sites version history or its verified matching archive; confirm a successful deployment at that version/source, owner-only access, and smoke-test using synthetic input. If the version cannot be restored or confirmed, keep access private and stop.
+4. Rehearse version restoration and the signed-out access check only with Ramsey's exact approval before release; this document does not claim that rehearsal has occurred. Record the evidence/operator and final newly approved rollback target. At public release verify response headers (including framing protection, nosniff and referrer policy where supported), redirects, missing pages and download/print behavior; do not imply unavailable host protections. If any required check fails, stop and resolve or obtain the relevant technical review.
+
+No audience change, rollback, production infrastructure, provider or spending is approved by this document. Publish independently approved tools before the portal.

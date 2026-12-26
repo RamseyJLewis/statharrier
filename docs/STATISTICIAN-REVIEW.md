@@ -91,3 +91,7 @@ python tests/generate-sparse-exact.py
 ## Your answer
 
 Please return your name or role, the commit you reviewed, an answer to each question, and anything that should stop a private beta. Your review covers the methods and wording at that commit. It does not approve a release.
+
+## Additional review question (December 25)
+
+The independent engineering review found that the accepted very small alpha values with an uneven split warrant statistical review (3,800 vs 200, both true conversion rates 3%, one-sided). Under its numerical model, the rejection rate was approximately 6.1× nominal at alpha 0.0001, 3.0× at 0.001 and 1.6× at 0.01. The low-count caution was shown. Please independently reproduce, assess the appropriateness of the approximation, and recommend whether to keep the range, revise warnings or raise the minimum alpha. This is not a claim of qualified validation; the decision remains open.
