@@ -85,11 +85,19 @@ export function interpret(r) {
   return out;
 }
 
+// Each test is read on its own, so say once what several of them mean together. Results without a p-value are not tests.
+export function severalTests(results) {
+  const count = results.filter(r => r.sig !== null).length;
+  return count < 2 ? '' : 'These are ' + count + ' tests, each read on its own. The more tests you run, the more likely it is that at least one rejects equality although the rates are the same. StatHarrier does not adjust for this. Decide before the experiment which test counts.';
+}
+
 // Text typed by the user must not turn into Markdown structure, links or HTML.
 const mdText = text => String(text).replace(/\s+/g, ' ').replace(/[\\`*_{}[\]()#+\-!|~=:.@]/g, '\\$&').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export function resultsMarkdown(results, exportedAt) {
   const lines = ['# StatHarrier experiment report', '', 'Exported ' + exportedAt + ' · StatHarrier ' + TOOL_VERSION + ' · Development preview, not reviewed by a qualified statistician.', ''];
+  const caution = severalTests(results);
+  if (caution) lines.push(caution, '');
   for (const r of results) {
     const [a, b] = ratePair(r);
     lines.push('## ' + mdText(r.name), '', ...(r.source === 'example' ? ['**Made-up example. Not a real experiment.**', ''] : []), ...interpret(r).map(s => '- ' + s), '',

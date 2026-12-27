@@ -18,6 +18,7 @@ await runBrowserChecks(async b=>{
  await b.cdp('Emulation.setEmulatedMedia',{media:'print'});assert.deepEqual(await b.evaluate('return [...document.querySelectorAll("#bodyRows tr,#readings li")].map(e=>getComputedStyle(e).display==="none")'),[true,false,true,false]);await b.cdp('Emulation.setEmulatedMedia',{media:''});
  await b.evaluate('document.querySelector("#resultsWrap").scrollIntoView()');await b.screenshot('example-and-real');
  await b.click('#bodyRows tr:first-child button');assert.equal(await b.hidden('#exampleNote'),true);assert.equal(await b.count('.example-tag'),0);
+ assert.equal(await b.hidden('#severalTests'),true,'an example is not a second test');
  await b.click('#bodyRows button');for(const id of ['testName','aSize','aOrders','bSize','bOrders'])await b.set('#'+id,'');assert.equal(await b.hidden('#examples'),false);
  await b.set('#aSize',5);assert.equal(await b.hidden('#examples'),true,'examples must not overwrite typed numbers');await b.set('#aSize','');
  // Real keyboard moves from the first view to the second and activates it.
@@ -26,6 +27,7 @@ await runBrowserChecks(async b=>{
  await b.click('#planBtn');assert.equal(await b.hidden('#planResult'),false);
  const plan=JSON.parse(await b.download('#exportPlan','statharrier-plan.json'));
  assert.equal(plan.schema,'harrier-stats-plan/3');assert.equal(plan.detectableByRunTime.length,6);assert.equal(await b.count('#detectableRows tr'),6);assert.equal(plan.finiteSample.status,'enumerated');assert.ok(Math.abs(plan.finiteSample.power-plan.achievedPower)<.01);assert.match(await b.read('#planCheck'),/not an exact test/);assert.ok(plan.achievedPower>=.8);assert.ok(plan.durationDays>0);
+ await b.set('#target',10);await b.click('#planBtn');assert.notEqual(await b.read('#plannerError'),'');await b.set('#target',11);assert.equal(await b.read('#plannerError'),'');
  await b.set('#target',13);assert.equal(await b.hidden('#planResult'),true);await b.click('#planBtn');assert.equal(await b.hidden('#planResult'),false);
  await b.screenshot('planner-desktop');await b.cdp('Emulation.setEmulatedMedia',{media:'print'});
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#comparison")).display'),'none');
@@ -41,6 +43,10 @@ await runBrowserChecks(async b=>{
  const markdown=await b.download('#exportReport','statharrier-report.md');assert.match(markdown,/^# StatHarrier experiment report/);assert.ok(!markdown.includes('<img'));
  const csv=await b.download('#exportCsv','statharrier-results.csv');assert.ok(csv.includes('"\'=SYNTHETIC <img src=x>"'));
  await b.set('#aOrders',2000);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.match(await b.read('#compareStatus'),/Control converters must be a whole number from 0 to 1,000/);assert.equal(await b.active(),'aOrders');assert.equal(await b.evaluate('return document.querySelector("#aOrders").getAttribute("aria-invalid")'),'true');
+ // An old message leaves when the entry changes, and when the browser reports the next mistake itself.
+ await b.set('#aOrders',150);assert.equal(await b.read('#compareStatus'),'');assert.equal(await b.evaluate('return document.querySelector("#aOrders").hasAttribute("aria-invalid")'),false);
+ await b.set('#aOrders',2000);await b.click('#addBtn');assert.match(await b.read('#compareStatus'),/must be a whole number/);
+ await b.evaluate('document.querySelector("#aOrders").value="1.5"');await b.click('#addBtn');assert.equal(await b.read('#compareStatus'),'');
  await b.set('#aOrders',0);await b.set('#bSize',700);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),2);assert.match(await b.read('#bodyRows'),/Descriptive only/);assert.match(await b.read('#bodyRows'),/Allocation mismatch/);assert.match(await b.read('#compareStatus'),/investigate before interpreting/);
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#resultsWrap")).backgroundColor'),'rgb(241, 245, 249)');
  await b.screenshot('comparison-desktop');await b.evaluate('document.querySelector("#resultsWrap").scrollIntoView({block:"center"})');await b.screenshot('comparison-report');await b.viewport(390,844,true);await b.layout(390);await b.screenshot('comparison-mobile');
@@ -62,6 +68,7 @@ await runBrowserChecks(async b=>{
  assert.equal(await b.hidden('#quickSection'),false);assert.equal(await b.active(),'linkedPlan');assert.match(await b.read('#linkedPlanText'),/3,841 control and 3,841 variant/);
  for(const [id,v] of Object.entries({testName:'Early read',aSize:1000,aOrders:100,bSize:1000,bOrders:130}))await b.set('#'+id,v);
  await b.click('#addBtn');assert.match(await b.read('#compareStatus'),/early look/);assert.match(await b.read('#readings li:last-child'),/2,000 of 7,682 planned/);assert.match(await b.read('#bodyRows tr:last-child'),/Conditional: reject equality/);
+ assert.equal(await b.hidden('#severalTests'),false);assert.match(await b.read('#severalTests'),/^These are 2 tests/);
  // An allocation with many digits must not look edited after the page fills it in itself.
  await b.click('#clearPlan');await b.click('#tabPlanner');await b.set('#split',50.123456789);await b.click('#planBtn');await b.click('#usePlan');await b.click('#addBtn');assert.match(await b.read('#readings li:last-child'),/Early look/);assert.doesNotMatch(await b.read('#readings li:last-child'),/differ from the plan/);await b.click('#bodyRows tr:last-child button');
  assert.match(await b.read('.preview-note'),/No statistician has reviewed this tool yet/);

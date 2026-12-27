@@ -68,6 +68,10 @@ Please read these, and mark anything a non-statistician could misread:
 
 > Reference-tested preview; not a sequential or multiple-comparison method.
 
+This appears above the results when two or more of them have a p-value:
+
+> These are 2 tests, each read on its own. The more tests you run, the more likely it is that at least one rejects equality although the rates are the same. StatHarrier does not adjust for this. Decide before the experiment which test counts.
+
 Then try the four examples on the page and read what each one says.
 
 ### 7. Should very small alpha values stay available for uneven splits?

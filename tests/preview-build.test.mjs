@@ -43,7 +43,8 @@ test('preview exposes a contact-only access path without relaxing its CSP or fre
   const access=html.match(/<section[^>]*class="[^"]*founder-access"[\s\S]*?<\/section>/)[0];
   assert.match(access,/free without an account/);
   assert.match(access,/href="https:\/\/ramseyjlewis\.com\/contact\/" target="_blank" rel="noopener">Request Founder Access \(opens in a new tab\)/);
-  assert.match(access,/No invitation provides administrator access/);
+  assert.doesNotMatch(access,/release gates|administrator/);
+  assert.doesNotMatch(html,/\\n/);
   assert.doesNotMatch(access,/<(?:form|input|script|button)\b/i);
   assert.match(html,/connect-src 'none'/);
 });

@@ -9,9 +9,9 @@ Prioritize qualified statistician sign-off, exact reference checks, accessible i
 Maintain separate public, invited-member and private founder access. Invited users never acquire administrator privileges. Use server-side identity, role, explicit entitlements, operation scope, ownership and fail-closed gating for future advanced requests; no disabling UI controls as a security mechanism. Founder use is also subject to all feature-specific approvals, configurable quotas and hard spending ceilings. No subscription, payment processing or pricing tiers. Public preview changes require exact-commit publishing approval; the existing public preview remains unchanged.
 
 ## Current state
-Original browser-only calculator (`index.html`) handles two-group conversion comparisons and a modeled duration sweep. The first Harrier CX draft rebrands/restyles it, escapes test names, rejects impossible/noninteger/sparse counts, prevents zero-variance normal results, validates planner inputs, and labels the existing sweep as exploratory rather than a power calculation. No original statistics method has been independently validated. Existing p-value method is an unpooled normal approximation; evaluate/document it before release.
+A public development preview that no statistician has reviewed. It compares two conversion rates and plans a sample size, with checks for sparse data, uneven assignment and early looks. The open gates are in [private beta readiness](docs/PRIVATE-BETA.md). The sections below are kept in the order they were written, so older ones describe older versions.
 
-## Next sprint (highest priority)
+## First sprint (done, kept for the record)
 1. Extract pure statistical functions into a tested module; independently cross-check reference results with a reputable statistics implementation (including unequal n, very small and large tails, zero/all events, invalid input). Review pooled vs unpooled hypothesis tests; use a justified method and explicit fixed-horizon assumptions. Do not invent a p value when the method is unsupported.
 2. Add absolute percentage-point and relative lift with explicit zero-baseline handling, confidence intervals and clear uncertainty; document assumptions of independent binary outcomes, allocation, repeated looks and multiple comparisons. Separate descriptive results from inference.
 3. Replace the exploratory nominal-threshold sweep with a named, validated sample-size/power planner: baseline, minimum detectable effect, allocation, alpha, power, traffic and duration; distinguish directional/two-sided choices and planned vs observed outcomes. Keep the old exploratory view explicitly labeled or remove it after migration.
@@ -103,3 +103,10 @@ Implemented the pure pooled z-test, Newcombe–Wilson interval, relative and abs
 - [x] The page says that no statistician has reviewed it.
 - [x] GitHub Pages is told to serve only the page's own files.
 - [ ] Ramsey approves publishing the exact commit, or keeps the original page.
+
+## Sprint 18 — small fixes from the launch review
+- [x] An old error message leaves when an entry changes or when the browser reports the next mistake itself.
+- [x] Two or more tests bring one caution about chance findings, on the page, in print and in the Markdown report. No calculation or decision changes.
+- [x] The Access section uses plain words, and stray text in the styles is gone.
+- [ ] Independent review of the change, then Ramsey's approval for a push and a release.
+- [ ] The statistician reads the new caution (question 6 of the review pack).
