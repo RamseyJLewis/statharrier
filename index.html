@@ -81,8 +81,7 @@
   [aria-invalid="true"] { border-color: var(--text-danger) !important; border-width: 2px !important; }
 
   .brand { font: 600 12px/1.5 var(--font-mono); letter-spacing: .1em; color: #a5d8ef; }
-  .brand span { color: var(--text-muted); font-weight: 400; }
-  .tablewrap table { min-width: 1040px; }
+  .tablewrap table { min-width: 860px; }
   td, th { font-variant-numeric: tabular-nums; }
   #plannerError { margin: 0 0 12px; }
   @media (max-width: 620px) {
@@ -100,11 +99,9 @@
     .no-print { display: none !important; }
     .card, .math-box, .summary { break-inside: avoid; border: 0.5px solid #ccc; }
     table { font-size: 11px; }
-    #resultsTable th:nth-child(7) { width: 24%; }
     #resultsTable th:nth-child(6) { width: 10%; }
     #resultsTable td { vertical-align: top; }
     #resultsTable .hint { font-size: 10px; margin-top: 5px; }
-    #resultsTable .allocation-note { overflow-wrap: break-word; }
     td.name { white-space: normal; overflow: visible; overflow-wrap:anywhere; }
     table th, table td { overflow-wrap:anywhere; }
     #plannerSection { margin: 0; padding: 0; border: 0; }
@@ -115,10 +112,17 @@
   .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px}.metric-grid dl{margin:0}.metric-grid dt{font-size:12px;color:var(--text-muted)}.metric-grid dd{margin:4px 0 0;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
   .details-note{font-size:13px;color:var(--text-secondary)}.details-note summary{cursor:pointer;color:var(--text-primary)}
   .tablewrap:focus-visible{outline:2px solid var(--signal)} input,select{min-width:0} .name{max-width:180px;overflow-wrap:anywhere}
-  .allocation-warning{font-weight:600;color:var(--text-danger)}
-  @media print{[hidden] {display:none !important}.tablewrap{overflow:visible}.tablewrap table{min-width:0}.result-summary{break-inside:avoid;margin-right:1px}.details-note::details-content{content-visibility:visible!important;display:block;height:auto;} .details-note:not([open])>p{display:block}}
+  
+  @media print{[hidden] {display:none !important}.tablewrap{overflow:visible}.tablewrap table{min-width:0}.result-summary{break-inside:avoid;margin-right:1px}.details-note::details-content,.technical::details-content{content-visibility:visible!important;display:block;height:auto;} .details-note:not([open])>p{display:block}}
 
-  #readings{padding-left:1.2rem;font-size:14px;line-height:1.55;max-width:80ch} #readings li{margin-bottom:10px;overflow-wrap:anywhere;break-inside:avoid}
+  /* Each result reads as answer, evidence, next step, technical details. */
+  #readings{list-style:none;margin:0;padding:0} #readings li{padding:14px 0 16px;border-top:1px solid var(--border-strong);overflow-wrap:anywhere;break-inside:avoid}
+  #readings h4{margin:2px 0 12px;font-size:24px;line-height:1.25;font-weight:600;letter-spacing:-.015em;max-width:32em;text-wrap:balance}
+  .reading-name{margin:0;font-size:14px;color:var(--text-secondary)}
+  #readings dl{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:8px 16px;margin:0;font-size:15px;line-height:1.55;max-width:86ch} #readings dt{color:var(--text-secondary)} #readings dd{margin:0}
+  .technical{margin-top:10px;font-size:14px} .technical summary{cursor:pointer;min-height:44px;display:list-item;padding:11px 0} #readings .technical dl{font-size:14px;gap:4px 16px;font-variant-numeric:tabular-nums}
+  #numbersTitle{margin:20px 0 10px}
+  @media(max-width:520px){#readings dl{grid-template-columns:minmax(0,1fr);gap:2px} #readings dd{margin-bottom:8px} #readings h4{font-size:21px}}
 
   #detectable h3{margin:20px 0 4px;font-size:17px} #detectableTable{max-width:640px} #detectableTable th[scope=row]{color:var(--text-primary);font-weight:600} #detectableTable td,#detectableTable th{vertical-align:top;overflow-wrap:anywhere} #detectableTable .hint{margin:2px 0 0;font-weight:400}
 
@@ -168,10 +172,19 @@
 @media(max-width:400px){.hx-product-mark{width:40px;height:40px}.hx-product-title{gap:9px}}
 @media print{.hx-product-mark,.hx-brand-mark{display:none}}
 .founder-access a{color:var(--text-primary);text-decoration:underline;text-underline-offset:3px}.founder-access a:focus-visible{outline:2px solid currentColor;outline-offset:4px}.founder-access{margin-top:24px}
+/* Suite header, the same on every product: home link and the four tools. */
+.brand{text-decoration:none;color:var(--text-primary);min-height:44px}.brand:hover{text-decoration:underline;text-underline-offset:4px}
+.suite-nav{margin-right:auto}.suite-nav ul{display:flex;flex-wrap:wrap;gap:0 20px;list-style:none;margin:0;padding:0}
+.suite-nav a,.suite-nav [aria-current]{display:flex;align-items:center;min-height:44px;font-size:14px;color:var(--text-secondary);text-decoration:none;border-bottom:2px solid transparent}
+.suite-nav a:hover{text-decoration:underline;text-underline-offset:4px}.suite-nav [aria-current]{color:var(--text-primary);border-bottom-color:currentColor}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:760px){.suite-nav{order:3;width:100%}.suite-nav ul{gap:0 16px}}
+.suite{display:flex;flex-wrap:wrap;align-items:center;gap:0 28px;max-width:1220px;margin:0 auto 12px}.suite .stage{font-size:13px;color:var(--text-muted)}
+@media print{.suite-nav{display:none}.brand img{display:none}}
 </style>
 </head>
-<body><main id="page">
-<div class="brand"><img class="hx-brand-mark" src="./harrier-mark.png" width="34" height="34" alt=""> HARRIER CX <span> / EXPERIMENTATION</span></div>
+<body><header class="suite"><a class="brand" href="https://harriercx.com/" target="_blank" rel="noopener"><img class="hx-brand-mark" src="./harrier-mark.png" width="34" height="34" alt="">HARRIER CX<span class="visually-hidden"> home (opens in a new tab)</span></a><nav class="suite-nav" aria-label="Harrier CX tools"><ul><li><a href="https://harriercx.com/tagharrier.html" target="_blank" rel="noopener">TagHarrier<span class="visually-hidden"> (opens in a new tab)</span></a></li><li><a href="https://signal.harriercx.com/" target="_blank" rel="noopener">SignalHarrier<span class="visually-hidden"> (opens in a new tab)</span></a></li><li><a href="https://lift.harriercx.com/" target="_blank" rel="noopener">LiftHarrier<span class="visually-hidden"> (opens in a new tab)</span></a></li><li><span aria-current="page">StatHarrier</span></li></ul></nav><span class="stage no-print">Development preview</span></header>
+<main id="page">
 <h1 class="hx-product-title"><img class="hx-product-mark" src="./product-mark.png" width="48" height="48" alt="">StatHarrier</h1>
 <p class="tagline">Plan the experiment. Know what the result means.</p>
 <p class="subtitle">Compare binary conversion rates and plan a fixed-horizon experiment. Reference-tested preview; not a sequential or multiple-comparison method.</p>
@@ -199,8 +212,9 @@
 </form>
 <p id="emptyHint" class="hint">Results appear here after you add an experiment.</p>
 <div id="resultsWrap" hidden>
-<div class="tablewrap" tabindex="0" role="region" aria-label="Experiment results table"><table id="resultsTable" role="table"><thead role="rowgroup"><tr role="row"><th scope="col">Experiment</th><th scope="col">A / B rate</th><th scope="col">Absolute lift (pp)</th><th scope="col">Relative lift</th><th scope="col">Two-sided CI (pp)</th><th scope="col">p-value</th><th scope="col">Test decision</th><th scope="col" class="no-print">Action</th></tr></thead><tbody id="bodyRows" role="rowgroup"></tbody></table></div>
 <h3 id="readingsTitle" tabindex="-1">What these results say</h3><p id="severalTests" class="hint" hidden></p><ul id="readings" aria-labelledby="readingsTitle"></ul>
+<h3 id="numbersTitle">Compare the numbers</h3>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Experiment results table"><table id="resultsTable" role="table"><thead role="rowgroup"><tr role="row"><th scope="col">Experiment</th><th scope="col">A / B rate</th><th scope="col">Absolute lift (pp)</th><th scope="col">Relative lift</th><th scope="col">Two-sided CI (pp)</th><th scope="col">p-value</th><th scope="col" class="no-print">Action</th></tr></thead><tbody id="bodyRows" role="rowgroup"></tbody></table></div>
 <p id="exampleNote" class="hint no-print" hidden>Made-up examples are left out of exports and print now that you have added a result of your own.</p>
 <div class="button-row no-print"><button id="exportReport">Export report (Markdown)</button><button id="exportJson">Export JSON</button><button id="exportCsv">Export CSV</button></div>
 </div>

@@ -85,6 +85,29 @@ export function interpret(r) {
   return out;
 }
 
+// The one-sentence answer shown first. Anything that undermines the test comes before the difference itself.
+const includesZero = r => r.ci[0] <= 0 && r.ci[1] >= 0;
+const borderline = r => r.alternative === 'two-sided' && r.sig !== null && r.sig === includesZero(r);
+export function verdict(r) {
+  if (r.allocation.status === 'mismatch') return 'Check how people were assigned before you read this result.';
+  if (r.planCheck?.status === 'early') return 'Too early to call. This test has ' + r.planCheck.total.toLocaleString('en-US') + ' of ' + r.planCheck.plannedTotal.toLocaleString('en-US') + ' planned participants.';
+  if (r.planCheck?.changedSettings.length > 0) return 'The settings differ from the plan, so this result is not reliable.';
+  if (r.sig === null) return 'Too few conversions or non-conversions to test.';
+  if (borderline(r)) return 'This result is borderline. The test and the interval disagree.';
+  if (r.sig) return 'B converted ' + (r.lift > 0 ? 'better' : 'worse') + ' than A. The difference is statistically significant' + (r.alternative === 'two-sided' ? '.' : ' in a one-sided test.');
+  return r.alternative === 'two-sided' ? 'No clear difference between A and B.' : 'No clear evidence that B converted ' + (r.alternative === 'greater' ? 'better' : 'worse') + ' than A.';
+}
+// One thing to do next. It never recommends a launch: guardrails and context are outside this tool.
+export function nextStep(r) {
+  if (r.allocation.status === 'mismatch') return 'Find out why the split differs from the plan. Common places to look are redirects, bot filtering and missing events. Use the figures only once that is explained.';
+  if (r.planCheck?.status === 'early') return 'Let the test reach its planned size, then compare again.';
+  if (r.planCheck?.changedSettings.length > 0) return 'Compare again with the planned settings, or plan a new test.';
+  if (r.sig === null) return 'Read the rates as a description only. To test the difference, plan a larger sample before you collect more data.';
+  if (borderline(r)) return "Don't decide on this test alone. If the decision matters, plan a larger test to confirm it.";
+  if (r.sig) return 'Check that the test ran to its planned end and that your guardrail metrics held. Then decide what to do with B.';
+  return 'This is not proof that the rates are the same. Look at the interval for the differences that are still possible. If one of them would matter to you, plan a larger test.';
+}
+
 // Each test is read on its own, so say once what several of them mean together. Results without a p-value are not tests.
 export function severalTests(results) {
   const count = results.filter(r => r.sig !== null).length;

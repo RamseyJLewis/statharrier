@@ -2,7 +2,7 @@ import {compareProportions,planSample,resultsCsv,smallestDetectableChange} from 
 import {checkPlan} from './finite-sample.mjs';
 import {EXAMPLES,EXAMPLE_SETTINGS,exportRows} from './examples.mjs';
 import {MAX_PLAN_FILE_BYTES,checkAgainstPlan,percentText,readPlanFile} from './plan-link.mjs';
-import {DIRECTION,TOOL_VERSION,allocationText,confidence,decision,formatP,interpret,pct,pp,ratePair,resultsDocument,resultsMarkdown,severalTests} from './report.mjs';
+import {DIRECTION,TOOL_VERSION,allocationText,confidence,decision,formatP,interpret,nextStep,pct,pp,ratePair,resultsDocument,resultsMarkdown,severalTests,verdict} from './report.mjs';
 const $=id=>document.getElementById(id);
 const results=[];let plan=null;let linkedPlan=null;let nextId=1;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -32,13 +32,17 @@ function showError(statusId,error){
  input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',[describedBy,statusId].filter(Boolean).join(' '));input.focus();
 }
 const EXAMPLE_TAG='<span class="example-tag">Made-up example</span> ';
+// The test's own vocabulary. It supports the answer and is one click away.
+function technical(r){
+ return [['Test decision',decision(r)],['Alternative',DIRECTION[r.alternative]],['Alpha',r.alpha],['z',r.z==null?'Not estimated':r.z.toFixed(3)],['p-value',formatP(r)],['Assignment check',allocationText(r.allocation)]].map(([label,value])=>'<dt>'+label+'</dt><dd>'+esc(value)+'</dd>').join('');
+}
 function renderResults(){
  // Once there is a real result, examples stay on screen but leave exports and print.
  const {rows,leftOut}=exportRows(results),caution=severalTests(rows),skip=r=>leftOut&&r.source==='example'?' no-print':'',tag=r=>r.source==='example'?EXAMPLE_TAG:'';
  $('exampleNote').hidden=!leftOut;$('severalTests').hidden=!caution;$('severalTests').textContent=caution;
  $('resultsWrap').hidden=!results.length;$('emptyHint').hidden=!!results.length;showExamples();
- $('bodyRows').innerHTML=results.map(r=>'<tr role="row" class="'+skip(r)+'"><td role="cell" class="name">'+tag(r)+esc(r.name)+'<div class="hint">'+r.aOrders.toLocaleString()+'/'+r.aSize.toLocaleString()+' vs '+r.bOrders.toLocaleString()+'/'+r.bSize.toLocaleString()+'</div></td><td role="cell" data-label="A / B rate">'+ratePair(r).join(' / ')+'</td><td role="cell" data-label="Absolute lift">'+pp(r.lift)+'</td><td role="cell" data-label="Relative lift">'+pct(r.relativeLift)+'</td><td role="cell" data-label="Two-sided CI">'+confidence(r.alpha)+': ['+pp(r.ci[0])+', '+pp(r.ci[1])+']</td><td role="cell" data-label="p-value">'+formatP(r)+'</td><td role="cell" data-label="Test decision">'+decision(r)+'<div class="hint">'+esc(DIRECTION[r.alternative])+' · α '+r.alpha+(r.z==null?'':' · z '+r.z.toFixed(3))+'</div><div class="hint allocation-note '+(r.allocation.status==='mismatch'?'allocation-warning':'')+'">'+esc(allocationText(r.allocation))+'</div></td><td role="cell" class="no-print"><button class="remove-btn" data-id="'+r.id+'" aria-label="Remove '+esc(r.name)+'">Remove</button></td></tr>').join('');
- $('readings').innerHTML=results.map(r=>'<li class="'+skip(r)+'">'+tag(r)+'<strong>'+esc(r.name)+':</strong> '+esc(interpret(r).join(' '))+'</li>').join('');
+ $('bodyRows').innerHTML=results.map(r=>'<tr role="row" class="'+skip(r)+'"><td role="cell" class="name">'+tag(r)+esc(r.name)+'<div class="hint">'+r.aOrders.toLocaleString()+'/'+r.aSize.toLocaleString()+' vs '+r.bOrders.toLocaleString()+'/'+r.bSize.toLocaleString()+'</div></td><td role="cell" data-label="A / B rate">'+ratePair(r).join(' / ')+'</td><td role="cell" data-label="Absolute lift">'+pp(r.lift)+'</td><td role="cell" data-label="Relative lift">'+pct(r.relativeLift)+'</td><td role="cell" data-label="Two-sided CI">'+confidence(r.alpha)+': ['+pp(r.ci[0])+', '+pp(r.ci[1])+']</td><td role="cell" data-label="p-value">'+formatP(r)+'</td><td role="cell" class="no-print"><button class="remove-btn" data-id="'+r.id+'" aria-label="Remove '+esc(r.name)+'">Remove</button></td></tr>').join('');
+ $('readings').innerHTML=results.map(r=>'<li class="reading'+skip(r)+'"><p class="reading-name">'+tag(r)+esc(r.name)+'</p><h4>'+esc(verdict(r))+'</h4><dl><dt>Evidence</dt><dd>'+esc(interpret(r).join(' '))+'</dd><dt>Next step</dt><dd>'+esc(nextStep(r))+'</dd></dl><details class="technical"><summary>Technical details</summary><dl>'+technical(r)+'</dl></details></li>').join('');
  $('bodyRows').querySelectorAll('button[data-id]').forEach(btn=>btn.addEventListener('click',()=>{const idx=results.findIndex(r=>r.id===Number(btn.dataset.id));if(idx>=0){results.splice(idx,1);renderResults();showStatus('compareStatus','Result removed.');
  // The pressed button is gone, so keep keyboard users near where they were.
  const left=$('bodyRows').querySelectorAll('button[data-id]');(left[Math.min(idx,left.length-1)]??$('testName')).focus();}}));

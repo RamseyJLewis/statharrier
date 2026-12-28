@@ -36,7 +36,10 @@ await runBrowserChecks(async b=>{
  await b.click('#tabQuick');
  for(const [id,v] of Object.entries({testName:'=SYNTHETIC <img src=x>',aSize:1000,aOrders:100,bSize:1000,bOrders:130,comparisonSplit:50}))await b.set('#'+id,v);
  await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.count('#bodyRows img'),0);
- assert.match(await b.read('#bodyRows'),/3\.00 pp/);assert.match(await b.read('#bodyRows'),/No allocation mismatch detected/);
+ assert.match(await b.read('#bodyRows'),/3\.00 pp/);assert.match(await b.read('#readings .technical'),/No allocation mismatch detected/);
+ // The answer leads. The test's own wording is in the closed technical details, not in the table.
+ assert.equal(await b.read('#readings h4'),'B converted better than A. The difference is statistically significant.');assert.equal(await b.evaluate('return document.querySelector("#readings .technical").open'),false);assert.match(await b.read('#readings .technical'),/Reject equality/);assert.doesNotMatch(await b.read('#resultsTable'),/equality/);
+ assert.equal(await b.evaluate('return Boolean(document.querySelector("#readings").compareDocumentPosition(document.querySelector("#resultsTable"))&Node.DOCUMENT_POSITION_FOLLOWING)'),true);
  const results=JSON.parse(await b.download('#exportJson','statharrier-results.json'));
  assert.equal(results.schema,'harrier-stats-results/6');assert.ok(results.results[0].interpretation.length>=3);assert.equal(results.results.length,1);assert.equal(results.results[0].name,'=SYNTHETIC <img src=x>');assert.equal(results.results[0].allocation.status,'no-mismatch-detected');
  assert.equal(await b.count('#readings li'),1);assert.equal(await b.count('#readings img'),0);assert.match(await b.read('#readings'),/not the probability that B is better/);
@@ -47,7 +50,7 @@ await runBrowserChecks(async b=>{
  await b.set('#aOrders',150);assert.equal(await b.read('#compareStatus'),'');assert.equal(await b.evaluate('return document.querySelector("#aOrders").hasAttribute("aria-invalid")'),false);
  await b.set('#aOrders',2000);await b.click('#addBtn');assert.match(await b.read('#compareStatus'),/must be a whole number/);
  await b.evaluate('document.querySelector("#aOrders").value="1.5"');await b.click('#addBtn');assert.equal(await b.read('#compareStatus'),'');
- await b.set('#aOrders',0);await b.set('#bSize',700);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),2);assert.match(await b.read('#bodyRows'),/Descriptive only/);assert.match(await b.read('#bodyRows'),/Allocation mismatch/);assert.match(await b.read('#compareStatus'),/investigate before interpreting/);
+ await b.set('#aOrders',0);await b.set('#bSize',700);await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),2);assert.match(await b.read('#readings li:last-child .technical'),/Descriptive only.*Allocation mismatch/s);assert.match(await b.read('#readings li:last-child h4'),/^Check how people were assigned/);assert.match(await b.read('#compareStatus'),/investigate before interpreting/);
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#resultsWrap")).backgroundColor'),'rgb(241, 245, 249)');
  await b.screenshot('comparison-desktop');await b.evaluate('document.querySelector("#resultsWrap").scrollIntoView({block:"center"})');await b.screenshot('comparison-report');await b.viewport(390,844,true);await b.layout(390);await b.screenshot('comparison-mobile');
  assert.ok(await b.evaluate('const e=document.querySelector(".tablewrap");return e.scrollWidth<=e.clientWidth+1'),'results must fit a phone without sideways scrolling');
@@ -67,7 +70,7 @@ await runBrowserChecks(async b=>{
  await b.click('#tabPlanner');await b.set('#target',12);await b.click('#planBtn');await b.click('#usePlan');
  assert.equal(await b.hidden('#quickSection'),false);assert.equal(await b.active(),'linkedPlan');assert.match(await b.read('#linkedPlanText'),/3,841 control and 3,841 variant/);
  for(const [id,v] of Object.entries({testName:'Early read',aSize:1000,aOrders:100,bSize:1000,bOrders:130}))await b.set('#'+id,v);
- await b.click('#addBtn');assert.match(await b.read('#compareStatus'),/early look/);assert.match(await b.read('#readings li:last-child'),/2,000 of 7,682 planned/);assert.match(await b.read('#bodyRows tr:last-child'),/Conditional: reject equality/);
+ await b.click('#addBtn');assert.match(await b.read('#compareStatus'),/early look/);assert.match(await b.read('#readings li:last-child'),/2,000 of 7,682 planned/);assert.match(await b.read('#readings li:last-child h4'),/^Too early to call/);assert.match(await b.read('#readings li:last-child .technical'),/Conditional: reject equality/);
  assert.equal(await b.hidden('#severalTests'),false);assert.match(await b.read('#severalTests'),/^These are 2 tests/);
  // An allocation with many digits must not look edited after the page fills it in itself.
  await b.click('#clearPlan');await b.click('#tabPlanner');await b.set('#split',50.123456789);await b.click('#planBtn');await b.click('#usePlan');await b.click('#addBtn');assert.match(await b.read('#readings li:last-child'),/Early look/);assert.doesNotMatch(await b.read('#readings li:last-child'),/differ from the plan/);await b.click('#bodyRows tr:last-child button');
