@@ -2,7 +2,8 @@ import {compareProportions,planSample,resultsCsv,smallestDetectableChange} from 
 import {checkPlan} from './finite-sample.mjs';
 import {EXAMPLES,EXAMPLE_SETTINGS,exportRows} from './examples.mjs';
 import {MAX_PLAN_FILE_BYTES,checkAgainstPlan,percentText,readPlanFile} from './plan-link.mjs';
-import {DIRECTION,TOOL_VERSION,allocationText,confidence,decision,formatP,interpret,nextStep,pct,pp,ratePair,resultsDocument,resultsMarkdown,severalTests,verdict} from './report.mjs';
+import {DIRECTION,TOOL_VERSION,allocationText,confidence,decision,formatP,interpret,nextStep,pct,planAnswer,planTime,pp,ratePair,resultsDocument,resultsMarkdown,severalTests,verdict} from './report.mjs';
+import {canDraw,scale} from './scale.mjs';
 const $=id=>document.getElementById(id);
 const results=[];let plan=null;let linkedPlan=null;let nextId=1;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -31,6 +32,7 @@ function showError(statusId,error){
  invalidField={id:error.field,describedBy};
  input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',[describedBy,statusId].filter(Boolean).join(' '));input.focus();
 }
+const POINTER='<svg class="hx-pointer" viewBox="0 0 24 22" aria-hidden="true"><path d="M1 3 20 11 1 19Z"/></svg>';
 const EXAMPLE_TAG='<span class="example-tag">Made-up example</span> ';
 // The test's own vocabulary. It supports the answer and is one click away.
 function technical(r){
@@ -41,8 +43,8 @@ function renderResults(){
  const {rows,leftOut}=exportRows(results),caution=severalTests(rows),skip=r=>leftOut&&r.source==='example'?' no-print':'',tag=r=>r.source==='example'?EXAMPLE_TAG:'';
  $('exampleNote').hidden=!leftOut;$('severalTests').hidden=!caution;$('severalTests').textContent=caution;
  $('resultsWrap').hidden=!results.length;$('emptyHint').hidden=!!results.length;showExamples();
- $('bodyRows').innerHTML=results.map(r=>'<tr role="row" class="'+skip(r)+'"><td role="cell" class="name">'+tag(r)+esc(r.name)+'<div class="hint">'+r.aOrders.toLocaleString()+'/'+r.aSize.toLocaleString()+' vs '+r.bOrders.toLocaleString()+'/'+r.bSize.toLocaleString()+'</div></td><td role="cell" data-label="A / B rate">'+ratePair(r).join(' / ')+'</td><td role="cell" data-label="Absolute lift">'+pp(r.lift)+'</td><td role="cell" data-label="Relative lift">'+pct(r.relativeLift)+'</td><td role="cell" data-label="Two-sided CI">'+confidence(r.alpha)+': ['+pp(r.ci[0])+', '+pp(r.ci[1])+']</td><td role="cell" data-label="p-value">'+formatP(r)+'</td><td role="cell" class="no-print"><button class="remove-btn" data-id="'+r.id+'" aria-label="Remove '+esc(r.name)+'">Remove</button></td></tr>').join('');
- $('readings').innerHTML=results.map(r=>'<li class="reading'+skip(r)+'"><p class="reading-name">'+tag(r)+esc(r.name)+'</p><h4>'+esc(verdict(r))+'</h4><dl><dt>Evidence</dt><dd>'+esc(interpret(r).join(' '))+'</dd><dt>Next step</dt><dd>'+esc(nextStep(r))+'</dd></dl><details class="technical"><summary>Technical details</summary><dl>'+technical(r)+'</dl></details></li>').join('');
+ $('bodyRows').innerHTML=results.map(r=>'<tr role="row" class="'+skip(r)+'"><td role="cell" class="name">'+tag(r)+esc(r.name)+'<div class="hx-note">'+r.aOrders.toLocaleString()+'/'+r.aSize.toLocaleString()+' vs '+r.bOrders.toLocaleString()+'/'+r.bSize.toLocaleString()+'</div></td><td role="cell" data-label="A / B rate">'+ratePair(r).join(' / ')+'</td><td role="cell" data-label="Absolute lift">'+pp(r.lift)+'</td><td role="cell" data-label="Relative lift">'+pct(r.relativeLift)+'</td><td role="cell" data-label="Two-sided CI">'+confidence(r.alpha)+': ['+pp(r.ci[0])+', '+pp(r.ci[1])+']</td><td role="cell" data-label="p-value">'+formatP(r)+'</td><td role="cell" class="no-print"><button class="hx-text-btn" type="button" data-id="'+r.id+'" aria-label="Remove '+esc(r.name)+'">Remove</button></td></tr>').join('');
+ $('readings').innerHTML=results.map(r=>'<li class="hx-reading hx-sheet'+skip(r)+'"><header><span>'+esc(r.name)+'</span>'+tag(r)+'</header><div class="hx-answer">'+POINTER+'<h3>'+esc(verdict(r))+'</h3></div><div class="hx-part"><h4>Evidence</h4><div>'+(canDraw(r)?scale(r):'')+'<p>'+esc(interpret(r).join(' '))+'</p></div></div><div class="hx-part"><h4>Next step</h4><div><p>'+esc(nextStep(r))+'</p></div></div><details class="technical"><summary>Technical details</summary><dl class="hx-facts">'+technical(r)+'</dl></details></li>').join('');
  $('bodyRows').querySelectorAll('button[data-id]').forEach(btn=>btn.addEventListener('click',()=>{const idx=results.findIndex(r=>r.id===Number(btn.dataset.id));if(idx>=0){results.splice(idx,1);renderResults();showStatus('compareStatus','Result removed.');
  // The pressed button is gone, so keep keyboard users near where they were.
  const left=$('bodyRows').querySelectorAll('button[data-id]');(left[Math.min(idx,left.length-1)]??$('testName')).focus();}}));
@@ -68,7 +70,7 @@ function runExample({name,aSize,aOrders,bSize,bOrders}){
  clearError();addResult({name,source:'example',aSize,aOrders,bSize,bOrders,...EXAMPLE_SETTINGS});
  $('readingsTitle').focus();
 }
-$('exampleButtons').innerHTML=EXAMPLES.map(e=>'<button type="button" data-example="'+e.id+'">'+esc(e.label)+'</button>').join('');
+$('exampleButtons').innerHTML=EXAMPLES.map(e=>'<button class="hx-btn" type="button" data-example="'+e.id+'">'+esc(e.label)+'</button>').join('');
 $('exampleButtons').querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>runExample(EXAMPLES.find(e=>e.id===button.dataset.example))));
 $('comparison').addEventListener('input',showExamples);
 // Results added while a plan is linked are checked against it.
@@ -92,7 +94,7 @@ function detectableByRunTime(p){
 }
 function renderDetectable(rows){
  $('detectable').hidden=!rows.length;
- $('detectableRows').innerHTML=rows.map(r=>'<tr><th scope="row">'+r.days/7+(r.days===7?' week':' weeks')+'<div class="hint">'+r.total.toLocaleString()+' participants</div></th><td>'+(r.bRate===null?'Too little data for this test':pct(r.bRate))+'</td><td>'+(r.bRate===null?'—':pp(r.absoluteEffect)+'<div class="hint">'+pct(r.relativeEffect)+' relative</div>')+'</td></tr>').join('');
+ $('detectableRows').innerHTML=rows.map(r=>'<tr><th scope="row">'+r.days/7+(r.days===7?' week':' weeks')+'<div class="hx-note">'+r.total.toLocaleString()+' participants</div></th><td>'+(r.bRate===null?'Too little data for this test':pct(r.bRate))+'</td><td>'+(r.bRate===null?'—':pp(r.absoluteEffect)+'<div class="hx-note">'+pct(r.relativeEffect)+' relative</div>')+'</td></tr>').join('');
 }
 function describePlanCheck(p){
  const c=p.finiteSample,parts=[];
@@ -105,19 +107,17 @@ function describePlanCheck(p){
  if(p.sizeDrivenBy==='minimum-cells')parts.push('The sample size here is set by the 20-observation minimum per outcome, not by the power target, so it may be larger than you need.');
  return parts.join(' ');
 }
-function invalidatePlan(){const had=plan!==null;plan=null;$('planResult').hidden=true;if(had)showStatus('plannerError','Inputs changed; calculate again.');}
+function invalidatePlan(){const had=plan!==null;plan=null;$('planResult').hidden=true;$('planHint').hidden=false;if(had)showStatus('plannerError','Inputs changed; calculate again.');}
 $('planner').addEventListener('input',invalidatePlan);
 $('planner').addEventListener('change',invalidatePlan);
 $('planner').addEventListener('submit',e=>{e.preventDefault();clearError();invalidatePlan();try{
  plan=planSample({aRate:read('baseline')/100,bRate:read('target')/100,variantShare:read('split')/100,dailyTraffic:read('traffic'),alpha:read('alpha'),power:read('power')/100,alternative:$('planAlternative').value});
  plan.finiteSample=checkPlan(plan);plan.detectableByRunTime=detectableByRunTime(plan);
- $('planMetrics').replaceChildren();
- for(const [label,value] of [['Total participants',plan.total.toLocaleString()],['Control',plan.aSize.toLocaleString()],['Variant',plan.bSize.toLocaleString()],['Estimated days',plan.durationDays.toLocaleString()],['Approximate power',pct(plan.achievedPower)],['Enumerated power',plan.finiteSample.power===null?'Not computed':pct(plan.finiteSample.power)],['Enumerated false-positive rate',plan.finiteSample.falsePositiveRate===null?'Not computed':pct(plan.finiteSample.falsePositiveRate)],['Relative MDE',pct(plan.relativeEffect)]]){
-  const dl=document.createElement('dl'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;dl.append(dt,dd);$('planMetrics').append(dl);
- }
+ $('planAnswer').textContent=planAnswer(plan);$('planTime').textContent=planTime(plan);
+ $('planTotals').innerHTML=[['Approximate power',pct(plan.achievedPower)],['Enumerated power',plan.finiteSample.power===null?'Not computed':pct(plan.finiteSample.power)],['Enumerated false-positive rate',plan.finiteSample.falsePositiveRate===null?'Not computed':pct(plan.finiteSample.falsePositiveRate)],['Relative MDE',pct(plan.relativeEffect)]].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>').join('');
  $('planExplanation').textContent=pct(plan.aRate)+' → '+pct(plan.bRate)+' ('+pp(plan.absoluteEffect)+'); '+pct(plan.variantShare)+' to variant, '+plan.dailyTraffic.toLocaleString()+' eligible/day, α '+plan.alpha+', target power '+pct(plan.power)+', '+DIRECTION[plan.alternative]+'. Approximate fixed-horizon design (minimum modeled cell '+plan.minimumExpectedCells.toFixed(1)+'); actual power may differ. This is not a stopping rule.';
  $('planCheck').textContent=describePlanCheck(plan);renderDetectable(plan.detectableByRunTime);
- showStatus('plannerError','');$('planResult').hidden=false;
+ showStatus('plannerError','');$('planResult').hidden=false;$('planHint').hidden=true;
  }catch(err){showError('plannerError',err);}});
 function save(name,content,mime){const url=URL.createObjectURL(new Blob([content],{type:mime})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 const now=()=>new Date().toISOString();
@@ -125,5 +125,5 @@ $('exportJson').addEventListener('click',()=>save('statharrier-results.json',JSO
 $('exportReport').addEventListener('click',()=>save('statharrier-report.md',resultsMarkdown(exportRows(results).rows,now()),'text/markdown;charset=utf-8'));
 $('exportCsv').addEventListener('click',()=>save('statharrier-results.csv',resultsCsv(exportRows(results).rows),'text/csv;charset=utf-8'));
 $('exportPlan').addEventListener('click',()=>{if(plan)save('statharrier-plan.json',JSON.stringify({schema:'harrier-stats-plan/3',tool:'StatHarrier',toolVersion:TOOL_VERSION,exportedAt:now(),...plan},null,2),'application/json');});
-function show(planner){$('plannerSection').hidden=!planner;$('quickSection').hidden=planner;for(const [id,active] of [['tabQuick',!planner],['tabPlanner',planner]]){$(id).setAttribute('aria-pressed',String(active));$(id).classList.toggle('active',active);}}
+function show(planner){$('plannerSection').hidden=!planner;$('quickSection').hidden=planner;for(const [id,active] of [['tabQuick',!planner],['tabPlanner',planner]]){$(id).setAttribute('aria-pressed',String(active));}}
 $('tabQuick').addEventListener('click',()=>show(false));$('tabPlanner').addEventListener('click',()=>show(true));$('printBtn').addEventListener('click',()=>window.print());

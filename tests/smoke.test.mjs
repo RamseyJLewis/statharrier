@@ -7,6 +7,7 @@ import * as finiteSample from '../finite-sample.mjs';
 import * as report from '../report.mjs';
 import * as examples from '../examples.mjs';
 import * as planLink from '../plan-link.mjs';
+import * as scale from '../scale.mjs';
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const source=fs.readFileSync(new URL('../app.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
 const refs=JSON.parse(fs.readFileSync(new URL('./fixtures/scipy-reference.json',import.meta.url),'utf8'));
@@ -39,7 +40,7 @@ test('CSV quotes untrusted text and blocks formula injection',()=>{for(const tex
 function harness(){
  const nodes=new Map();let focused=null;
  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',style:{},handlers:{},textContent:'',innerHTML:'',hidden:false,classList:{toggle(){}},setAttribute(k,v){this.attributes[k]=v},getAttribute(k){return this.attributes[k]??null},removeAttribute(k){delete this.attributes[k]},attributes:{},focus(){focused=id},addEventListener(k,f){this.handlers[k]=f},querySelectorAll(){return[]},replaceChildren(){},append(){}});return nodes.get(id)};
- const doc={getElementById:node,createElement:()=>({append(){},textContent:''})},cx=vm.createContext({document:doc,...core,...finiteSample,...report,...planLink,...examples,window:{print(){}}});vm.runInContext(source,cx);
+ const doc={getElementById:node,createElement:()=>({append(){},textContent:''})},cx=vm.createContext({document:doc,...core,...finiteSample,...report,...planLink,...scale,...examples,window:{print(){}}});vm.runInContext(source,cx);
  const set=values=>{for(const [id,value] of Object.entries(values))node(id).value=String(value)};
  const submit=id=>node(id).handlers.submit({preventDefault(){}});
  return {node,set,submit,focused:()=>focused,results:()=>JSON.parse(vm.runInContext('JSON.stringify(results)',cx))};
@@ -52,7 +53,7 @@ test('planner form recalculates and invalidates stale results when edited',()=>{
  const h=harness();h.set({baseline:10,target:12,split:50,traffic:1000,alpha:.05,power:80,planAlternative:'two-sided'});h.submit('planner');assert.equal(h.node('planResult').hidden,false);
  h.node('planner').handlers.input();assert.equal(h.node('planResult').hidden,true);h.set({target:101});h.submit('planner');assert.equal(h.node('planResult').hidden,true);assert.match(h.node('plannerError').textContent,/rates/i);
 });
-test('interface retains brand, fixed horizon and explicit limitations',()=>{assert.match(html,/StatHarrier \| Harrier CX/);assert.match(html,/not a stopping rule/);assert.match(html,/Sparse observed or null-expected/);assert.match(html,/--surface-0: #101820/);assert.match(html,/connect-src 'none'/);assert.match(html,/type="module" src=".\/app.mjs"/);});
+test('interface retains brand, fixed horizon and explicit limitations',()=>{assert.match(html,/StatHarrier \| Harrier CX/);assert.match(html,/not a stopping rule/);assert.match(html,/Sparse observed or null-expected/);assert.match(html,/connect-src 'none'/);assert.match(html,/type="module" src=".\/app.mjs"/);});
 
 test('an invalid field is marked, described and focused, then cleared on the next valid submit',()=>{
  const h=harness();h.set({aSize:100,aOrders:101,bSize:100,bOrders:10,comparisonAlpha:.05,comparisonAlternative:'two-sided'});h.submit('comparison');

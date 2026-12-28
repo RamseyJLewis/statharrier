@@ -119,6 +119,11 @@ function action(r) {
   return 'This is not proof that the rates are the same. Look at the interval for the differences that are still possible. If one of them would matter to you, plan a larger test.';
 }
 
+// The planner's answer. Days are rounded up from steady traffic, so they are an estimate.
+const count = (n, one, many) => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many);
+export const planAnswer = p => 'Plan for ' + p.total.toLocaleString('en-US') + ' participants: ' + p.aSize.toLocaleString('en-US') + ' in control and ' + p.bSize.toLocaleString('en-US') + ' in variant.';
+export const planTime = p => 'At ' + count(p.dailyTraffic, 'eligible participant', 'eligible participants') + ' a day, that takes about ' + count(p.durationDays, 'day', 'days') + '.';
+
 // Each test is read on its own, so say once what several of them mean together. Results without a p-value are not tests.
 export function severalTests(results) {
   const count = results.filter(r => r.sig !== null).length;

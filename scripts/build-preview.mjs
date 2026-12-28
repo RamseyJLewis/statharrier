@@ -5,7 +5,11 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const previewFiles = [["index.html","index.html"],["stats-core.mjs","stats-core.mjs"],["finite-sample.mjs","finite-sample.mjs"],["examples.mjs","examples.mjs"],["plan-link.mjs","plan-link.mjs"],["report.mjs","report.mjs"],["app.mjs","app.mjs"],["harrier-mark.png","harrier-mark.png"],["product-mark.png","product-mark.png"]];
+// Every file sits beside index.html, because GitHub Pages serves this folder as it is. The licenses must ship with the fonts.
+export const previewFiles = [
+  'index.html', 'instrument.css', 'tool.css', 'stat.css', 'app.mjs', 'stats-core.mjs', 'finite-sample.mjs', 'examples.mjs', 'plan-link.mjs', 'report.mjs', 'scale.mjs', 'harrier-icon.png',
+  'barlow-latin-400-normal.woff2', 'barlow-latin-500-normal.woff2', 'barlow-latin-600-normal.woff2', 'ibm-plex-mono-latin-400-normal.woff2', 'barlow-ofl.txt', 'ibm-plex-mono-ofl.txt',
+].map(name => [name, name]);
 export async function buildPreview(output = join(root, 'dist-preview')) {
   const entries = [];
   for (const [source, name] of previewFiles) {

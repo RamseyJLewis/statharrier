@@ -1,0 +1,33 @@
+/* StatHarrier only. Shared parts come from instrument.css and tool.css. */
+.example-tag{display:inline-block;padding:0 7px;border:1px solid currentColor;border-radius:var(--radius-control);font-weight:500;font-size:14px;line-height:20px;white-space:nowrap}
+#examples{padding:var(--space-5);border:1px solid var(--line-dark);border-radius:var(--radius-control)}
+#examples:not([hidden])+.hx-controls+.hx-result #emptyHint{margin-top:var(--space-4)}
+#examples p{margin-block:var(--space-2) var(--space-4)}
+#planTotals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4) var(--space-5);width:100%}
+#planTotals dt{font-size:14px;line-height:20px;color:var(--ink-muted)}
+#planTotals dd{font-weight:600;font-size:19px;line-height:25px}
+#detectable{width:100%}
+#detectable h5{margin:0 0 var(--space-1);font:600 17px/24px var(--font-sans)}
+#detectableTable{margin-top:var(--space-4);max-width:560px}
+#detectableTable .hx-note,#resultsTable .hx-note{font-weight:400}
+#numbersTitle{margin-bottom:var(--space-4)}
+#severalTests{margin-top:var(--space-2);max-width:75ch}
+#exampleNote,#exports{margin-top:var(--space-4)}
+#resultsTable .name{width:24%} #resultsTable th:nth-child(6){white-space:nowrap}
+.tablewrap .hx-text-btn{margin-left:-8px}
+/* Narrow screens: one labelled block per result instead of a sideways-scrolling table. */
+@media screen and (max-width:760px){
+ #resultsTable,#resultsTable tbody,#resultsTable tr,#resultsTable td{display:block}
+ #resultsTable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #resultsTable tr{padding:12px 0;border-top:1px solid var(--line-light)}
+ #resultsTable td{display:flow-root;border:0;padding:5px 0 5px 42%}
+ #resultsTable td::before{content:attr(data-label);float:left;width:calc(38%/.58);margin-left:calc(-42%/.58);color:var(--ink-muted)}
+ #resultsTable .name{width:auto;padding-left:0;font-weight:600}
+ #resultsTable .name::before,#resultsTable td:last-child::before{content:none} #resultsTable td:last-child{padding-left:0}
+ .tablewrap .hx-text-btn{min-height:44px;margin-block:0}
+}
+@media print{
+ #resultsTable{font-size:11px;line-height:15px} #resultsTable .hx-note,#detectableTable .hx-note{font-size:10px;line-height:13px}
+ .hx-table td,.hx-table tbody th{padding-block:4px}
+ #detectableTable{font-size:12px;line-height:16px;margin-top:6px} #detectableTable .hx-note{display:inline;margin-left:8px}
+}

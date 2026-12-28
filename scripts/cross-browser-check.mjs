@@ -12,7 +12,7 @@ import { buildPreview } from './build-preview.mjs';
 
 const browser = process.argv[2];
 if (!['firefox', 'safari'].includes(browser)) throw Error('Choose firefox or safari.');
-const MIME = { html: 'text/html; charset=utf-8', mjs: 'text/javascript; charset=utf-8', png: 'image/png' };
+const MIME = { html: 'text/html; charset=utf-8', mjs: 'text/javascript; charset=utf-8', png: 'image/png', css: 'text/css; charset=utf-8', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' };
 const TAB = '\uE004', OPTION = '\uE00A', ENTER = '\uE007';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -105,7 +105,7 @@ try {
   await (browser === 'safari' ? press(OPTION, TAB) : press(TAB)); await until(async () => await active() === 'tabPlanner', 'Tab did not reach the planner tab');
   await press(ENTER); await until(() => run('return !document.querySelector("#plannerSection").hidden'), 'Enter did not open the planner');
   await click('#planBtn');
-  assert.match(await text('#planMetrics'), /3,841/); assert.match(await text('#planCheck'), /not an exact test/); assert.equal(await count('#detectableRows tr'), 6);
+  assert.match(await text('#planAnswer'), /3,841/); assert.match(await text('#planCheck'), /not an exact test/); assert.equal(await count('#detectableRows tr'), 6);
   const plan = JSON.parse(await download('#exportPlan', 'statharrier-plan.json'));
   assert.equal(plan.aSize, 3841); assert.equal(plan.finiteSample.status, 'enumerated');
 

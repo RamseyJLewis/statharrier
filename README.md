@@ -1,7 +1,5 @@
 # StatHarrier
 
-![Product mark](product-mark.png)
-
 **Plan the experiment. Know what the result means.**
 
 StatHarrier is a browser-based experiment statistics and planning tool for analysts, growth teams and experimentation practitioners. It aims to make two-group conversion comparisons and test planning transparent, without treating a p-value as a verdict on a business decision.

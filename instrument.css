@@ -1,0 +1,139 @@
+/* Harrier CX instrument styles: the design direction approved on December 28, 2026. See design/README.md.
+   Controls sit in graphite housing. Answers sit on a square, light sheet. One yellow needle marks the reading. */
+@font-face{font-family:'Barlow';font-weight:400;font-style:normal;font-display:swap;src:url('./barlow-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Barlow';font-weight:500;font-style:normal;font-display:swap;src:url('./barlow-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Barlow';font-weight:600;font-style:normal;font-display:swap;src:url('./barlow-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;font-style:normal;font-display:swap;src:url('./ibm-plex-mono-latin-400-normal.woff2') format('woff2')}
+
+:root{
+  --housing-900:#101820;
+  --housing-800:#18232b;
+  --line-dark:#3a4c58;
+  --control-line-dark:#748b98;
+  --on-dark:#edf1f2;
+  --on-dark-muted:#b9c6cc;
+  --ash-100:#e9edee;
+  --sheet:#fbfcfc;
+  --ink:#101820;
+  --ink-muted:#44565f;
+  --line-light:#c5cfd3;
+  --control-line-light:#6b7f89;
+  --needle:#f0be2e;
+  --glacier-300:#a5d8ef;
+  --glacier-700:#1d5d7a;
+  --pass:#1b6b45;
+  --caution:#9a4b00;
+  --fail:#a3223c;
+  --unknown:#4f5f68;
+  --pass-dark:#8fd0ae;
+  --caution-dark:#f0a35e;
+  --fail-dark:#ff9aa5;
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-5:24px;
+  --space-6:40px;
+  --space-7:72px;
+  --radius-control:3px;
+  --radius-sheet:0px;
+  --font-sans:"Barlow", "Segoe UI", system-ui, sans-serif;
+  --font-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+
+.hx,.hx *{box-sizing:border-box}
+.hx{font:400 17px/26px var(--font-sans);font-variant-numeric:tabular-nums}
+.hx p,.hx h1,.hx h2,.hx h3,.hx dl,.hx dd,.hx ul,.hx figure{margin:0;padding:0}
+.hx svg{fill:currentColor;flex:none}
+/* Links, buttons and focus rings take their colors from the nearest surface, however surfaces are nested. */
+.hx-housing{--surface-link:var(--glacier-300);--surface-text:var(--on-dark);--surface-line:var(--control-line-dark);--surface-hover:var(--sheet);--surface-on-solid:var(--ink);--surface-quiet:var(--on-dark-muted);background:var(--housing-900);color:var(--on-dark)}
+.hx-quiet{color:var(--surface-quiet)}
+.hx-sheet{--surface-link:var(--glacier-700);--surface-text:var(--ink);--surface-line:var(--control-line-light);--surface-hover:var(--ink);--surface-on-solid:var(--sheet);--surface-quiet:var(--ink-muted);background:var(--sheet);color:var(--ink)}
+:where(.hx) a{color:var(--surface-link,inherit);text-underline-offset:4px;text-decoration-thickness:1px}
+.hx :focus-visible{outline:2px solid var(--surface-link,currentColor);outline-offset:3px}
+.hx-symbols{position:absolute}
+.hx-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+
+/* Status strip under the suite bar */
+.hx-preview{padding:10px var(--space-5);border-bottom:1px solid var(--line-dark);font-size:15px;line-height:22px;color:var(--on-dark)}
+.hx-skip{position:absolute;left:12px;top:-80px;z-index:5;padding:12px 16px;background:var(--sheet);--surface-link:var(--ink)}
+.hx .hx-skip:focus{top:12px;outline-color:var(--glacier-300)}
+
+/* Suite bar */
+.hx-bar{display:flex;align-items:stretch;gap:var(--space-6);min-height:56px;padding:0 var(--space-5);border-bottom:1px solid var(--line-dark)}
+.hx-bar .hx-home{display:flex;align-items:center;gap:10px;color:var(--on-dark);text-decoration:none;font:600 19px/24px var(--font-sans);white-space:nowrap}
+.hx-tools{display:flex;gap:var(--space-5);list-style:none}
+.hx-tools a,.hx-here{display:flex;align-items:center;gap:8px;height:100%;min-height:44px;color:var(--on-dark-muted);text-decoration:none;font:500 15px/20px var(--font-sans);border-bottom:3px solid transparent;border-top:3px solid transparent}
+.hx-tools a:hover{color:var(--on-dark)}
+.hx-tools .hx-here{color:var(--on-dark);border-bottom-color:var(--on-dark)}
+.hx-bar .hx-end{margin-left:auto;display:flex;align-items:center;font:500 15px/20px var(--font-sans)}
+.hx-bar .hx-end a{display:inline-flex;align-items:center;min-height:44px;color:var(--on-dark-muted)}
+
+/* Buttons */
+.hx-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid var(--surface-line);border-radius:var(--radius-control);background:none;color:var(--surface-text);font:500 16px/20px var(--font-sans);cursor:pointer;text-decoration:none}
+.hx-btn:hover{border-color:var(--surface-text)}
+.hx-btn.is-primary{background:var(--surface-text);border-color:var(--surface-text);color:var(--surface-on-solid)}
+.hx-btn.is-primary:hover{background:var(--surface-hover)}
+
+/* The reading: answer, evidence, action, technical details */
+.hx-reading{border-radius:var(--radius-sheet);max-width:760px}
+.hx-reading>div,.hx-reading>header{padding:0 var(--space-6)}
+.hx-reading>header{display:flex;justify-content:space-between;gap:var(--space-4);padding-top:var(--space-5);font:500 15px/20px var(--font-sans);color:var(--ink-muted)}
+.hx-answer{position:relative;padding-top:var(--space-4)!important;padding-bottom:var(--space-5)!important}
+.hx-answer h2{font:600 32px/37px var(--font-sans);letter-spacing:-.01em;max-width:20em;text-wrap:balance}
+.hx-answer p{margin-top:var(--space-3);font-weight:500;font-size:16px;line-height:24px}
+.hx-answer .hx-pointer{position:absolute;left:0;top:23px;width:24px;height:22px;fill:var(--needle);stroke:var(--ink);stroke-width:1.5}
+.hx-part{display:grid;grid-template-columns:104px minmax(0,1fr);gap:var(--space-5);padding-top:var(--space-5)!important;padding-bottom:var(--space-5)!important;position:relative}
+.hx-part::before{content:"";position:absolute;left:var(--space-6);right:var(--space-6);top:0;border-top:1px solid var(--line-light)}
+.hx-part>h3{font:500 15px/26px var(--font-sans);color:var(--ink-muted)}
+.hx-part>div{container-type:inline-size;display:grid;gap:var(--space-4);justify-items:start}
+.hx-reading details{background:var(--ash-100);padding:0 var(--space-6)}
+.hx-reading summary{min-height:48px;display:flex;align-items:center;gap:8px;font:500 15px/20px var(--font-sans);cursor:pointer}
+.hx-reading summary::-webkit-details-marker{display:none}
+.hx-reading summary::before{content:"";width:9px;height:9px;border:solid var(--ink);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg) translate(-1px,-1px);margin-right:4px}
+.hx-reading details[open] summary::before{transform:rotate(45deg) translate(-2px,-2px)}
+.hx-facts{display:grid;grid-template-columns:max-content 1fr;gap:6px var(--space-5);padding:0 0 var(--space-5)!important;font-size:15px;line-height:22px}
+.hx-facts dt{color:var(--ink-muted)}
+
+/* Evidence drawn on a scale */
+.hx-scale{display:block;width:100%;height:auto;overflow:visible}
+.hx-scale text{font:400 14px var(--font-sans);fill:var(--ink-muted)}
+.hx-scale .strong{font-weight:600;font-size:17px;fill:var(--ink)}
+.hx-scale .rule{stroke:var(--control-line-light);stroke-width:1.5;fill:none}
+.hx-scale .zero{stroke:var(--ink);stroke-width:1.5}
+.hx-scale .band{fill:var(--glacier-700)}
+.hx-scale .needle{fill:var(--needle);stroke:var(--ink);stroke-width:1.5}
+/* The narrow drawing is scaled down, so its text starts larger. */
+.hx-narrow text{font-size:18px}.hx-narrow .strong{font-size:21px}
+.hx .hx-narrow{display:none}
+@container (max-width:460px){.hx .hx-wide{display:none}.hx .hx-narrow{display:block}}
+
+@media(max-width:760px){
+ .hx-tools a .hx-suffix{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .hx-tools{order:3;gap:var(--space-4);width:100%;justify-content:space-between}
+ .hx-tools a,.hx-here{gap:5px}
+ .hx-bar{gap:var(--space-4);padding:0 var(--space-4);flex-wrap:wrap}
+ .hx-bar .hx-home{min-height:48px}
+ .hx-preview{padding:10px var(--space-4)}
+ .hx-reading>div,.hx-reading>header,.hx-reading details{padding-left:var(--space-5);padding-right:var(--space-5)}
+ .hx-answer{padding-left:36px!important}.hx-answer h2{font-size:26px;line-height:31px}
+ .hx-part{grid-template-columns:1fr;gap:var(--space-2)}.hx-part::before{left:var(--space-5);right:var(--space-5)}
+}
+/* High-contrast mode replaces page colors but not drawn ones, so drawings follow the text color, which it does replace. */
+@media(forced-colors:active){
+ .hx-tools a{border-color:Canvas}.hx-tools .hx-here{border-bottom-color:currentColor}
+ .hx-scale text,.hx-scale .strong,.hx-scale .band{fill:currentColor}
+ .hx-scale .rule,.hx-scale .zero{stroke:currentColor}
+ .hx-scale .needle,.hx-answer .hx-pointer{fill:none;stroke:currentColor}
+ .hx-reading summary::before{border-color:currentColor}
+ .hx-reading{border:1px solid}
+}
+/* Paper: dark ink on white, without navigation or buttons. */
+@media print{
+ .hx-housing{background:#fff;color:var(--ink);--surface-link:var(--glacier-700);--surface-text:var(--ink);--surface-quiet:var(--ink-muted)}
+ .hx-skip,.hx-bar,.hx-actions{display:none!important}
+ .hx-preview{color:var(--ink);padding-inline:0;border-color:var(--line-light)}
+ .hx-reading{border:1px solid var(--line-light);break-inside:avoid}
+ .hx-reading details::details-content{content-visibility:visible;height:auto}
+}
