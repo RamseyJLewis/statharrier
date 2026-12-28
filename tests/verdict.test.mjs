@@ -7,9 +7,9 @@ const run = (aSize, aOrders, bSize, bOrders, more = {}) => ({ ...compareProporti
 const planned = (r, check) => ({ ...r, planCheck: { status: 'reached', changedSettings: [], total: 2000, plannedTotal: 7682, ...check } });
 
 test('a clear result names the better arm in one sentence', () => {
-  assert.equal(verdict(run(10000, 1000, 10000, 1120)), 'B converted better than A. The difference is statistically significant.');
-  assert.equal(verdict(run(10000, 1120, 10000, 1000)), 'B converted worse than A. The difference is statistically significant.');
-  assert.match(verdict(run(10000, 1000, 10000, 1120, { alternative: 'greater' })), /significant in a one-sided test\.$/);
+  assert.equal(verdict(run(10000, 1000, 10000, 1120)), 'B converted better than A. The difference is statistically significant, if the test ran as planned.');
+  assert.equal(verdict(run(10000, 1120, 10000, 1000)), 'B converted worse than A. The difference is statistically significant, if the test ran as planned.');
+  assert.match(verdict(run(10000, 1000, 10000, 1120, { alternative: 'greater' })), /significant in a one-sided test, if the test ran as planned\.$/);
 });
 test('no significant difference is never worded as proof of equality', () => {
   const r = run(1000, 100, 1000, 104);

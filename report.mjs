@@ -86,6 +86,7 @@ export function interpret(r) {
 }
 
 // The one-sentence answer shown first. Anything that undermines the test comes before the difference itself.
+// The tool cannot see how a test was run, so a significant difference always keeps its condition.
 const includesZero = r => r.ci[0] <= 0 && r.ci[1] >= 0;
 const borderline = r => r.alternative === 'two-sided' && r.sig !== null && r.sig === includesZero(r);
 export function verdict(r) {
@@ -94,7 +95,7 @@ export function verdict(r) {
   if (r.planCheck?.changedSettings.length > 0) return 'The settings differ from the plan, so this result is not reliable.';
   if (r.sig === null) return 'Too few conversions or non-conversions to test.';
   if (borderline(r)) return 'This result is borderline. The test and the interval disagree.';
-  if (r.sig) return 'B converted ' + (r.lift > 0 ? 'better' : 'worse') + ' than A. The difference is statistically significant' + (r.alternative === 'two-sided' ? '.' : ' in a one-sided test.');
+  if (r.sig) return 'B converted ' + (r.lift > 0 ? 'better' : 'worse') + ' than A. The difference is statistically significant' + (r.alternative === 'two-sided' ? '' : ' in a one-sided test') + ', if the test ran as planned.';
   return r.alternative === 'two-sided' ? 'No clear difference between A and B.' : 'No clear evidence that B converted ' + (r.alternative === 'greater' ? 'better' : 'worse') + ' than A.';
 }
 // One thing to do next. It never recommends a launch: guardrails and context are outside this tool.

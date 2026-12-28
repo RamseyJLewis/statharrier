@@ -38,7 +38,7 @@ await runBrowserChecks(async b=>{
  await b.click('#addBtn');assert.equal(await b.count('#bodyRows tr'),1);assert.equal(await b.count('#bodyRows img'),0);
  assert.match(await b.read('#bodyRows'),/3\.00 pp/);assert.match(await b.read('#readings .technical'),/No allocation mismatch detected/);
  // The answer leads. The test's own wording is in the closed technical details, not in the table.
- assert.equal(await b.read('#readings h4'),'B converted better than A. The difference is statistically significant.');assert.equal(await b.evaluate('return document.querySelector("#readings .technical").open'),false);assert.match(await b.read('#readings .technical'),/Reject equality/);assert.doesNotMatch(await b.read('#resultsTable'),/equality/);
+ assert.equal(await b.read('#readings h4'),'B converted better than A. The difference is statistically significant, if the test ran as planned.');assert.equal(await b.evaluate('return document.querySelector("#readings .technical").open'),false);assert.match(await b.read('#readings .technical'),/Reject equality/);assert.doesNotMatch(await b.read('#resultsTable'),/equality/);
  assert.equal(await b.evaluate('return Boolean(document.querySelector("#readings").compareDocumentPosition(document.querySelector("#resultsTable"))&Node.DOCUMENT_POSITION_FOLLOWING)'),true);
  const results=JSON.parse(await b.download('#exportJson','statharrier-results.json'));
  assert.equal(results.schema,'harrier-stats-results/6');assert.ok(results.results[0].interpretation.length>=3);assert.equal(results.results.length,1);assert.equal(results.results[0].name,'=SYNTHETIC <img src=x>');assert.equal(results.results[0].allocation.status,'no-mismatch-detected');
