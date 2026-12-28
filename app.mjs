@@ -54,7 +54,7 @@ function addResult({name,source,...input}){
  if(linkedPlan)r.planCheck=checkAgainstPlan(linkedPlan,r);
  results.push(Object.freeze({id:nextId++,name,source,...r}));renderResults();
  const mismatch=r.allocation.status==='mismatch',early=r.planCheck?.status==='early';
- showStatus('compareStatus',(source==='example'?'Made-up example added. ':'Result added. ')+(mismatch?'Allocation mismatch — investigate before interpreting this result. '+(r.reason||''):(early?'This is an early look: the planned total has not been reached. ':'')+(r.reason||'Review the interval, assumptions and test decision.')),mismatch||early);
+ showStatus('compareStatus',(source==='example'?'Made-up example added. ':'Result added. ')+(mismatch?'Allocation mismatch — investigate before interpreting this result. '+(r.reason||''):(early?'This is an early look: the planned total has not been reached. ':r.planCheck?.total>r.planCheck?.plannedTotal?'This test went past its plan. ':'')+(r.reason||'Review the interval, assumptions and test decision.')),mismatch||early);
 }
 $('comparison').addEventListener('submit',e=>{e.preventDefault();clearError();try{
  const name=$('testName').value.trim().slice(0,120)||'Experiment '+nextId;

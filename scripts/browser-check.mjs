@@ -72,6 +72,10 @@ await runBrowserChecks(async b=>{
  for(const [id,v] of Object.entries({testName:'Early read',aSize:1000,aOrders:100,bSize:1000,bOrders:130}))await b.set('#'+id,v);
  await b.click('#addBtn');assert.match(await b.read('#compareStatus'),/early look/);assert.match(await b.read('#readings li:last-child'),/2,000 of 7,682 planned/);assert.match(await b.read('#readings li:last-child h4'),/^Too early to call/);assert.match(await b.read('#readings li:last-child .technical'),/Conditional: reject equality/);
  assert.equal(await b.hidden('#severalTests'),false);assert.match(await b.read('#severalTests'),/^These are 2 tests/);
+ // One person more than planned is said first, also when the total counts as "reached".
+ for(const [id,v] of Object.entries({testName:'One over',aSize:3841,aOrders:384,bSize:3842,bOrders:480}))await b.set('#'+id,v);
+ await b.click('#addBtn');assert.match(await b.read('#compareStatus'),/^Result added\. This test went past its plan\./);assert.match(await b.read('#readings li:last-child h4'),/^This test went past its plan: 7,683 participants instead of 7,682\. B converted better than A\./);assert.match(await b.read('#readings li:last-child'),/First find out why the test went past its plan/);await b.click('#bodyRows tr:last-child button');
+ for(const [id,v] of Object.entries({aSize:1000,aOrders:100,bSize:1000,bOrders:130}))await b.set('#'+id,v);
  // An allocation with many digits must not look edited after the page fills it in itself.
  await b.click('#clearPlan');await b.click('#tabPlanner');await b.set('#split',50.123456789);await b.click('#planBtn');await b.click('#usePlan');await b.click('#addBtn');assert.match(await b.read('#readings li:last-child'),/Early look/);assert.doesNotMatch(await b.read('#readings li:last-child'),/differ from the plan/);await b.click('#bodyRows tr:last-child button');
  assert.match(await b.read('.preview-note'),/No statistician has reviewed this tool yet/);
