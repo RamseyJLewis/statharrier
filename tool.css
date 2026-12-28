@@ -26,12 +26,14 @@ body{margin:0}
 .hx-field{display:grid;gap:var(--space-2);min-width:0}
 .hx-field label{font:500 15px/20px var(--font-sans)}
 .hx-field input,.hx-field select{width:100%;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--control-line-dark);border-radius:var(--radius-control);background:var(--housing-800);color:var(--on-dark);font:400 17px/24px var(--font-sans);font-variant-numeric:tabular-nums}
+.hx-sheet{color-scheme:light}.hx-sheet .hx-field select,.hx-sheet .hx-field input{border-color:var(--control-line-light);background:var(--sheet);color:var(--ink)}
 .hx-field input::placeholder{color:var(--on-dark-muted);opacity:1}
 .hx-field input[type=file]{height:auto;padding:7px 8px;font-size:15px}
 .hx-field input::file-selector-button{min-height:28px;margin-right:10px;padding:0 10px;border:1px solid var(--control-line-dark);border-radius:var(--radius-control);background:none;color:inherit;font:500 15px/20px var(--font-sans)}
 .hx-note{font-size:14px;line-height:20px;color:var(--surface-quiet)}
 .hx-field [aria-invalid=true]{border:2px solid var(--fail-dark)}
-.hx-message:empty{display:none}
+/* An empty message takes no room but stays available, so that a screen reader announces the text when it arrives. */
+.hx-message:empty{position:absolute;width:0}
 .hx-message{font-weight:500;font-size:15px;line-height:22px}
 .hx-message.error{color:var(--fail-dark)}
 .hx-wide-btn{width:100%}
