@@ -85,11 +85,58 @@ export function interpret(r) {
   return out;
 }
 
+// The one-sentence answer shown first. Anything that undermines the test comes before the difference itself.
+// The tool cannot see how a test was run, so a significant difference always keeps its condition.
+const includesZero = r => r.ci[0] <= 0 && r.ci[1] >= 0;
+const borderline = r => r.alternative === 'two-sided' && r.sig !== null && r.sig === includesZero(r);
+// More people than planned is worth saying even for one extra person. The tool cannot see why it happened.
+const past = r => r.planCheck?.total > r.planCheck?.plannedTotal;
+export function verdict(r) {
+  if (r.allocation.status === 'mismatch') return 'Check how people were assigned before you read this result.';
+  if (r.planCheck?.status === 'early') return 'Too early to call. This test has ' + r.planCheck.total.toLocaleString('en-US') + ' of ' + r.planCheck.plannedTotal.toLocaleString('en-US') + ' planned participants.';
+  if (past(r)) return 'This test went past its plan: ' + r.planCheck.total.toLocaleString('en-US') + ' participants instead of ' + r.planCheck.plannedTotal.toLocaleString('en-US') + '. ' + reading(r);
+  return reading(r);
+}
+function reading(r) {
+  if (r.planCheck?.changedSettings.length > 0) return 'The settings differ from the plan, so this result is not reliable.';
+  if (r.sig === null) return 'Too few conversions or non-conversions to test.';
+  if (borderline(r)) return 'This result is borderline. The test and the interval disagree.';
+  if (r.sig) return 'B converted ' + (r.lift > 0 ? 'better' : 'worse') + ' than A. The difference is statistically significant' + (r.alternative === 'two-sided' ? '' : ' in a one-sided test') + (past(r) ? ', if the test was not extended because of its results and otherwise ran as planned.' : ', if the test ran as planned.');
+  return r.alternative === 'two-sided' ? 'No clear difference between A and B.' : 'No clear evidence that B converted ' + (r.alternative === 'greater' ? 'better' : 'worse') + ' than A.';
+}
+// One thing to do next. It never recommends a launch: guardrails and context are outside this tool.
+export function nextStep(r) {
+  if (r.allocation.status === 'mismatch') return 'Find out why the split differs from the plan. Common places to look are redirects, bot filtering and missing events. Use the figures only once that is explained.';
+  if (r.planCheck?.status === 'early') return 'Let the test reach its planned size, then compare again.';
+  if (past(r)) return 'First find out why the test went past its plan. Was that decided beforehand, or after someone looked at the results? If the results played a part, do not rely on this result, however small the extension. Plan a new test instead. If they did not, continue. ' + action(r);
+  return action(r);
+}
+function action(r) {
+  if (r.planCheck?.changedSettings.length > 0) return 'Compare again with the planned settings, or plan a new test.';
+  if (r.sig === null) return 'Read the rates as a description only. To test the difference, plan a larger sample before you collect more data.';
+  if (borderline(r)) return "Don't decide on this test alone. If the decision matters, plan a larger test to confirm it.";
+  if (r.sig) return 'Check that ' + (past(r) ? '' : 'the test ran to its planned end and that ') + 'your guardrail metrics held. Then decide what to do with B.';
+  return 'This is not proof that the rates are the same. Look at the interval for the differences that are still possible. If one of them would matter to you, plan a larger test.';
+}
+
+// The planner's answer. Days are rounded up from steady traffic, so they are an estimate.
+const count = (n, one, many) => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many);
+export const planAnswer = p => 'Plan for ' + p.total.toLocaleString('en-US') + ' participants: ' + p.aSize.toLocaleString('en-US') + ' in control and ' + p.bSize.toLocaleString('en-US') + ' in variant.';
+export const planTime = p => 'At ' + count(p.dailyTraffic, 'eligible participant', 'eligible participants') + ' a day, that takes about ' + count(p.durationDays, 'day', 'days') + '.';
+
+// Each test is read on its own, so say once what several of them mean together. Results without a p-value are not tests.
+export function severalTests(results) {
+  const count = results.filter(r => r.sig !== null).length;
+  return count < 2 ? '' : 'These are ' + count + ' tests, each read on its own. The more tests you run, the more likely it is that at least one rejects equality although the rates are the same. StatHarrier does not adjust for this. Decide before the experiment which test counts.';
+}
+
 // Text typed by the user must not turn into Markdown structure, links or HTML.
 const mdText = text => String(text).replace(/\s+/g, ' ').replace(/[\\`*_{}[\]()#+\-!|~=:.@]/g, '\\$&').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export function resultsMarkdown(results, exportedAt) {
   const lines = ['# StatHarrier experiment report', '', 'Exported ' + exportedAt + ' · StatHarrier ' + TOOL_VERSION + ' · Development preview, not reviewed by a qualified statistician.', ''];
+  const caution = severalTests(results);
+  if (caution) lines.push(caution, '');
   for (const r of results) {
     const [a, b] = ratePair(r);
     lines.push('## ' + mdText(r.name), '', ...(r.source === 'example' ? ['**Made-up example. Not a real experiment.**', ''] : []), ...interpret(r).map(s => '- ' + s), '',

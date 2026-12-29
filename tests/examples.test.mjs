@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXAMPLES, EXAMPLE_SETTINGS, exportRows } from '../examples.mjs';
 import { compareProportions, resultsCsv } from '../stats-core.mjs';
-import { decision, resultsDocument, resultsMarkdown } from '../report.mjs';
+import { decision, resultsDocument, resultsMarkdown, severalTests } from '../report.mjs';
 
 test('each example shows what its button promises', () => {
   const expected = {
@@ -38,4 +38,16 @@ test('an export of examples alone says so in every format', () => {
   const { json, markdown, csv } = exports([row('example', 'Looks real')]);
   assert.equal(json.examplesLeftOut, 0); assert.equal(json.results[0].source, 'example');
   assert.match(markdown, /Made-up example\. Not a real experiment\./); assert.match(csv[1], /,"example"$/);
+});
+
+test('two or more tests bring one caution about chance findings, and nothing else counts as a test', () => {
+  const real = row('user', 'One'), sparse = { name: 'Sparse', source: 'user', ...compareProportions({ aSize: 1000, aOrders: 0, bSize: 1000, bOrders: 130 }) };
+  assert.equal(sparse.sig, null);
+  for (const few of [[], [real], [real, sparse], [sparse, sparse]]) assert.equal(severalTests(few), '');
+  assert.match(severalTests([real, sparse, real, real]), /^These are 3 tests/);
+  // An example beside one real result is not a second test.
+  assert.doesNotMatch(exports([row('example', 'Made up'), real]).markdown, /These are/);
+  const { markdown } = exports([real, row('user', 'Two')]);
+  assert.equal(markdown.match(/These are 2 tests/g).length, 1);
+  assert.ok(markdown.indexOf('These are 2 tests') < markdown.indexOf('## One'));
 });

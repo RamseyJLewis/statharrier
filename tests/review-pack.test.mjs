@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compareProportions, planSample, pooledTest } from '../stats-core.mjs';
-import { interpret, planNotes } from '../report.mjs';
+import { interpret, planNotes, severalTests } from '../report.mjs';
 import { checkAgainstPlan } from '../plan-link.mjs';
 import { DESIGNS, disagreement } from './review-pack-figures.mjs';
 
@@ -38,6 +38,7 @@ test('quoted plan, disagreement and wording are current', () => {
   const quotes = pack.match(/^> .+$/gm).map(line => line.slice(2));
   const plan = planSample({ aRate: .1, bRate: .12, dailyTraffic: 1000 });
   const past = compareProportions({ aSize: plan.aSize + 1, aOrders: 384, bSize: plan.bSize, bOrders: 461, variantShare: .5 });
-  assert.equal(quotes.length, 3); assert.ok(planNotes({ ...past, planCheck: checkAgainstPlan(plan, past) }).join(' ').includes(quotes[0]));
+  assert.equal(quotes.length, 4); assert.ok(planNotes({ ...past, planCheck: checkAgainstPlan(plan, past) }).join(' ').includes(quotes[0]));
   assert.ok(reading.includes(quotes[1]), reading); assert.ok(page.includes(quotes[2]));
+  assert.equal(quotes[3], severalTests([past, past]));
 });

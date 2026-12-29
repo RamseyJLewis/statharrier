@@ -1,0 +1,101 @@
+/* Shared by the Harrier CX tool pages, on top of instrument.css: page frame, fields, tables and the reading's place on the page. */
+body{margin:0}
+[hidden]{display:none!important}
+.hx main:focus{outline:none}
+.hx-page{max-width:1288px;margin:auto;padding:var(--space-5) var(--space-5) var(--space-6)}
+
+/* Tool name, tagline and views */
+.hx-masthead{display:flex;flex-wrap:wrap;align-items:end;gap:var(--space-4) var(--space-6);margin-bottom:var(--space-6)}
+.hx-masthead>:first-child{flex:1 1 320px;max-width:62ch}
+.hx-masthead h1{display:flex;align-items:center;gap:10px;font:600 26px/32px var(--font-sans);letter-spacing:-.005em}
+.hx-masthead p{margin-top:var(--space-1);color:var(--on-dark-muted)}
+.hx-views{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-left:auto}
+.hx-views [aria-pressed=true]{background:var(--surface-text);border-color:var(--surface-text);color:var(--surface-on-solid)}
+
+/* Controls on the left, reading on the right. An invitation sits above the reading and comes first in the page's order. */
+.hx-tool{display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-areas:"controls first" "controls result";grid-template-rows:auto 1fr;column-gap:var(--space-6)}
+.hx-first{grid-area:first}.hx-controls{grid-area:controls}.hx-result{grid-area:result;min-width:0}
+.hx h2{font:600 19px/25px var(--font-sans)}
+.hx-controls form{display:grid;gap:var(--space-5);margin-top:var(--space-5)}
+.hx-intro{margin-top:var(--space-2)!important;font-size:15px;line-height:22px;color:var(--surface-quiet)}
+
+/* Fields */
+.hx-group{display:grid;gap:var(--space-4);align-content:start}
+.hx-group>h3{font:600 17px/24px var(--font-sans)}
+.hx-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4);align-items:end}
+.hx-field{display:grid;gap:var(--space-2);min-width:0}
+.hx-field label{font:500 15px/20px var(--font-sans)}
+.hx-field input,.hx-field select{width:100%;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--control-line-dark);border-radius:var(--radius-control);background:var(--housing-800);color:var(--on-dark);font:400 17px/24px var(--font-sans);font-variant-numeric:tabular-nums}
+.hx-sheet{color-scheme:light}.hx-sheet .hx-field select,.hx-sheet .hx-field input{border-color:var(--control-line-light);background:var(--sheet);color:var(--ink)}
+.hx-field input::placeholder{color:var(--on-dark-muted);opacity:1}
+.hx-field input[type=file]{height:auto;padding:7px 8px;font-size:15px}
+.hx-field input::file-selector-button{min-height:28px;margin-right:10px;padding:0 10px;border:1px solid var(--control-line-dark);border-radius:var(--radius-control);background:none;color:inherit;font:500 15px/20px var(--font-sans)}
+.hx-note{font-size:14px;line-height:20px;color:var(--surface-quiet)}
+.hx-field [aria-invalid=true]{border:2px solid var(--fail-dark)}
+/* An empty message takes no room but stays available, so that a screen reader announces the text when it arrives. */
+.hx-message:empty{position:absolute;width:0}
+.hx-message{font-weight:500;font-size:15px;line-height:22px}
+.hx-message.error{color:var(--fail-dark)}
+.hx-wide-btn{width:100%}
+
+/* Readings on the page, one level below its section heading */
+.hx-readings{list-style:none;display:grid;gap:var(--space-5);margin-top:var(--space-4)!important}
+.hx .hx-reading{max-width:none;overflow-wrap:anywhere}
+.hx-answer:first-child{padding-top:var(--space-5)!important}.hx-answer:first-child .hx-pointer{top:31px}
+.hx-answer h3{font:600 32px/37px var(--font-sans);letter-spacing:-.01em;max-width:20em;text-wrap:balance}
+.hx-part>h4{margin:0;font:500 15px/26px var(--font-sans);color:var(--ink-muted)}
+.hx-part p,.hx-part ul{max-width:62ch}
+.hx-part .hx-scale{max-width:560px}
+.hx-list{padding-left:20px!important;display:grid;gap:6px}
+.hx-buttons{display:flex;flex-wrap:wrap;gap:var(--space-3)}
+.hx-facts dd{min-width:0;overflow-wrap:anywhere}
+
+/* Sheets that aren't readings, and tables */
+.hx-data{margin-top:var(--space-5);padding:var(--space-5) var(--space-6)}
+.hx-table{border-collapse:collapse;width:100%;font-size:15px;line-height:22px}
+.hx-table th{font-weight:500;color:var(--ink-muted);text-align:left;vertical-align:bottom;padding:0 16px 8px 0}
+.hx-table td,.hx-table tbody th{padding:10px 16px 10px 0;border-top:1px solid var(--line-light);vertical-align:top;overflow-wrap:anywhere}
+.hx-table tbody th{color:var(--ink);font-weight:600}
+.hx-text-btn{min-height:32px;margin:-5px 0;padding:0 8px;border:0;background:none;color:var(--surface-link);font:500 15px/20px var(--font-sans);white-space:nowrap;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+
+/* Closing notes in the housing */
+.hx-notes{margin-top:var(--space-6);border-top:1px solid var(--line-dark)}
+.hx-notes summary{display:list-item;min-height:44px;padding:12px 0;font-weight:500;cursor:pointer}
+.hx-notes p{max-width:75ch;padding-bottom:var(--space-4);font-size:15px;line-height:23px;color:var(--surface-quiet)}
+.hx-foot{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-5);align-items:center;margin-top:var(--space-5);font-size:15px;line-height:22px;color:var(--on-dark-muted)}
+.hx-foot h2{font-size:15px;line-height:22px;color:var(--on-dark)}
+.hx-foot a{display:inline-block;padding-block:11px}
+
+@media(max-width:1000px){
+ .hx-tool{display:block}
+ .hx-first,.hx-result{margin-block:var(--space-5)}
+ .hx-controls form{max-width:560px}
+}
+@media(max-width:760px){
+ /* The current tool shows its full name, which needs a second line once a reader widens the text spacing. */
+ .hx-tools{flex-wrap:wrap}
+ .hx-page{padding:var(--space-4) var(--space-4) var(--space-5)}
+ .hx-masthead{margin-bottom:var(--space-5)}.hx-views{margin-left:0}
+ .hx-answer h3{font-size:26px;line-height:31px}
+ .hx-data{padding:var(--space-5)}
+}
+@media screen and (max-width:760px){.hx-reading,.hx-data{margin-inline:calc(-1*var(--space-4))}}
+@media(forced-colors:active){.hx-data{border:1px solid}.hx-views [aria-pressed=true]{forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}}
+@media print{
+ .no-print{display:none!important}
+ .hx{font-size:14px;line-height:20px}
+ .hx-page{max-width:none;padding:0}
+ .hx-tool{display:block}
+ .hx-masthead{margin:12px 0}
+ .hx-masthead p,.hx-intro,.hx-note,.hx-notes p{color:var(--ink-muted)}
+ .hx-answer h3{font-size:22px;line-height:27px}
+ .hx-reading>div,.hx-reading>header{padding-block:10px!important}
+ /* A long reading may continue on the next page, but no part of it is cut in two. */
+ .hx .hx-reading{break-inside:auto;border-width:1px 0 0} .hx-answer,.hx-part,.hx-facts,.hx-data{break-inside:avoid} .hx h2,.hx-reading>header,.hx-answer{break-after:avoid}
+ .hx-reading>div,.hx-reading>header,.hx-reading details{padding-inline:0!important} .hx-answer .hx-pointer{display:none} .hx-part::before{left:0;right:0}
+ .hx-part{grid-template-columns:104px minmax(0,1fr)} .hx-part .hx-scale{max-width:420px}
+ .hx-facts{font-size:12px;line-height:17px;gap:2px 16px} .hx-notes p{font-size:12px;line-height:17px;max-width:none}
+ .hx-data{padding:12px 0}
+ .hx-notes{margin-top:16px;border-color:var(--line-light)}
+ .hx-notes details::details-content{content-visibility:visible;height:auto}
+}

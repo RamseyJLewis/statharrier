@@ -7,6 +7,7 @@ import * as finiteSample from '../finite-sample.mjs';
 import * as report from '../report.mjs';
 import * as examples from '../examples.mjs';
 import * as planLink from '../plan-link.mjs';
+import * as scale from '../scale.mjs';
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const source=fs.readFileSync(new URL('../app.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
 const refs=JSON.parse(fs.readFileSync(new URL('./fixtures/scipy-reference.json',import.meta.url),'utf8'));
@@ -37,13 +38,39 @@ test('power planning rejects invalid rate, alpha, allocation, traffic, direction
 });
 test('CSV quotes untrusted text and blocks formula injection',()=>{for(const text of ['=2+2','  +1','\t@SUM(1)','-1','\r=CMD'])assert.ok(core.csvCell(text).startsWith('"\''));assert.equal(core.csvCell('a"b'),'"a""b"');assert.equal(core.csvCell(-2),'"-2"');});
 function harness(){
- const nodes=new Map();let focused=null;
+ const nodes=new Map(),leave=new Set();let focused=null;
  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',style:{},handlers:{},textContent:'',innerHTML:'',hidden:false,classList:{toggle(){}},setAttribute(k,v){this.attributes[k]=v},getAttribute(k){return this.attributes[k]??null},removeAttribute(k){delete this.attributes[k]},attributes:{},focus(){focused=id},addEventListener(k,f){this.handlers[k]=f},querySelectorAll(){return[]},replaceChildren(){},append(){}});return nodes.get(id)};
- const doc={getElementById:node,createElement:()=>({append(){},textContent:''})},cx=vm.createContext({document:doc,...core,...finiteSample,...report,...planLink,...examples,window:{print(){}}});vm.runInContext(source,cx);
+ const doc={getElementById:node,createElement:()=>({append(){},click(){},textContent:''})},cx=vm.createContext({document:doc,...core,...finiteSample,...report,...planLink,...scale,...examples,window:{print(){}},Blob,URL:{createObjectURL:()=>'blob:x',revokeObjectURL(){}},setTimeout:()=>0,addEventListener:(k,f)=>k==='beforeunload'&&leave.add(f),removeEventListener:(k,f)=>leave.delete(f)});vm.runInContext(source,cx);
  const set=values=>{for(const [id,value] of Object.entries(values))node(id).value=String(value)};
  const submit=id=>node(id).handlers.submit({preventDefault(){}});
- return {node,set,submit,focused:()=>focused,results:()=>JSON.parse(vm.runInContext('JSON.stringify(results)',cx))};
+ return {node,set,submit,focused:()=>focused,asksBeforeLeaving:()=>{let asked=false;for(const f of leave)f({preventDefault(){asked=true}});return asked;},runExample:()=>vm.runInContext('runExample(EXAMPLES[0])',cx),results:()=>JSON.parse(vm.runInContext('JSON.stringify(results)',cx))};
 }
+test('leaving asks first only while a real result has not been exported',()=>{
+ const h=harness(),add=()=>{h.set({aSize:1000,aOrders:100,bSize:1000,bOrders:130,comparisonAlpha:.05,comparisonAlternative:'two-sided'});h.submit('comparison');};
+ assert.equal(h.asksBeforeLeaving(),false);h.set({aSize:5});h.node('comparison').handlers.input();assert.equal(h.asksBeforeLeaving(),false,'typed entries come back with the browser');
+ h.runExample();assert.equal(h.results().length,1);assert.equal(h.asksBeforeLeaving(),false,'an example is not work');
+ for(const id of ['exportJson','exportReport','exportCsv']){add();assert.equal(h.asksBeforeLeaving(),true,id);h.node(id).handlers.click();assert.equal(h.asksBeforeLeaving(),false,id);}
+ add();assert.equal(h.asksBeforeLeaving(),true,'a result added after an export');
+});
+test('leaving asks first while a calculated plan has not been exported, or a plan is linked',async()=>{
+ const inputs={baseline:10,target:12,split:50,traffic:1000,alpha:.05,power:80,planAlternative:'two-sided'};
+ const h=harness(),asks=(expected,why)=>assert.equal(h.asksBeforeLeaving(),expected,why),calculate=(changes={})=>{h.set({...inputs,...changes});h.submit('planner');},press=id=>h.node(id).handlers.click();
+ const open=async text=>{h.node('planFile').files=[{size:text.length,text:async()=>text}];await h.node('planFile').handlers.change();};
+ const file=changes=>JSON.stringify({schema:'harrier-stats-plan/3',...core.planSample({aRate:.1,bRate:.12,variantShare:.5,dailyTraffic:1000,alpha:.05,power:.8,alternative:'two-sided',...changes})});
+ press('exportPlan');press('usePlan');asks(false,'nothing calculated');
+ calculate();asks(true,'calculated');press('exportPlan');asks(false,'exported');
+ calculate({target:13});asks(true,'replaced after an export');h.node('planner').handlers.input();asks(false,'edited inputs come back with the browser');
+ calculate({target:101});asks(false,'no plan from invalid inputs');
+ // A linked plan checks later results. A file on disk doesn't bring that link back by itself.
+ calculate();press('usePlan');asks(true,'linked');press('exportPlan');asks(true,'linked and exported');h.node('planner').handlers.input();asks(true,'still linked after an edit in the planner');
+ press('clearPlan');asks(false,'removed');
+ calculate();press('usePlan');press('clearPlan');asks(true,'removed, but the calculated plan was never exported');h.node('planner').handlers.input();asks(false,'and then edited');
+ await open('{}');asks(false,'a file that is not a plan');await open(file());asks(true,'opened from a file');
+ await open('{}');asks(true,'a bad file leaves the linked plan');await open(file({bRate:.13}));asks(true,'replaced by another file');press('clearPlan');asks(false,'opened plan removed');
+ // Results and plans count separately.
+ await open(file());h.set({aSize:1000,aOrders:100,bSize:1000,bOrders:130});h.submit('comparison');assert.equal(h.results().length,1);press('exportJson');asks(true,'results exported, plan still linked');press('clearPlan');asks(false,'both safe');
+ h.runExample();asks(false,'an example is not work');
+});
 test('comparison form renders escaped names and retains prior result on invalid input',()=>{
  const h=harness();h.set({testName:'<img src=x onerror=alert(1)>',aSize:1000,aOrders:100,bSize:1000,bOrders:130,comparisonAlpha:.05,comparisonAlternative:'two-sided'});h.submit('comparison');
  assert.equal(h.results().length,1);assert.match(h.node('bodyRows').innerHTML,/&lt;img/);assert.doesNotMatch(h.node('bodyRows').innerHTML,/<img/);h.set({aSize:''});h.submit('comparison');assert.equal(h.results().length,1);assert.match(h.node('compareStatus').textContent,/required/);
@@ -52,7 +79,7 @@ test('planner form recalculates and invalidates stale results when edited',()=>{
  const h=harness();h.set({baseline:10,target:12,split:50,traffic:1000,alpha:.05,power:80,planAlternative:'two-sided'});h.submit('planner');assert.equal(h.node('planResult').hidden,false);
  h.node('planner').handlers.input();assert.equal(h.node('planResult').hidden,true);h.set({target:101});h.submit('planner');assert.equal(h.node('planResult').hidden,true);assert.match(h.node('plannerError').textContent,/rates/i);
 });
-test('interface retains brand, fixed horizon and explicit limitations',()=>{assert.match(html,/StatHarrier \| Harrier CX/);assert.match(html,/not a stopping rule/);assert.match(html,/Sparse observed or null-expected/);assert.match(html,/--surface-0: #101820/);assert.match(html,/connect-src 'none'/);assert.match(html,/type="module" src=".\/app.mjs"/);});
+test('interface retains brand, fixed horizon and explicit limitations',()=>{assert.match(html,/StatHarrier \| Harrier CX/);assert.match(html,/not a stopping rule/);assert.match(html,/Sparse observed or null-expected/);assert.match(html,/connect-src 'none'/);assert.match(html,/type="module" src=".\/app.mjs"/);});
 
 test('an invalid field is marked, described and focused, then cleared on the next valid submit',()=>{
  const h=harness();h.set({aSize:100,aOrders:101,bSize:100,bOrders:10,comparisonAlpha:.05,comparisonAlternative:'two-sided'});h.submit('comparison');

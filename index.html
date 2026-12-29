@@ -1,222 +1,126 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="description" content="Experiment statistics and planning for fixed-horizon conversion tests. Development preview.">
-<title>StatHarrier | Harrier CX</title><link rel="icon" type="image/png" href="./product-mark.png">
-<style>
-  :root {
-    color-scheme: dark;
-    --surface-0: #101820; --surface-1: #121e27; --surface-2: #1a2832;
-    --text-primary: #f1f5f9; --text-secondary: #c0cdd5; --text-muted: #a9bac5;
-    --text-success: #a9d7bf; --text-danger: #ffb0b6;
-    --border: #344653; --border-strong: #637b8a;
-    --bg-accent: #302b45; --bg-success: #214439;
-    --signal: #b8a6e8; --signal-fill: #b8a6e8; --signal-hover: #d6caf5; --radius: 5px;
-    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  body {
-    font-family: 'IBM Plex Sans', system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: var(--surface-0);
-    color: var(--text-primary);
-    margin: 0;
-    padding: 2rem 1rem;
-  }
-  #page {
-    max-width: 1220px;
-    margin: 0 auto;
-    background: var(--surface-2);
-    border-radius: 5px;
-    padding: 2rem;
-    border: 0.5px solid var(--border);
-  }
-  h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 500; letter-spacing: -.045em; margin: 8px 0 4px; }
-  .tagline { font-size: 19px; line-height: 1.35; margin: 10px 0 6px; }
-  .subtitle { font-size: 16px; color: var(--text-secondary); margin: 0 0 .75rem; }
-  .preview-note { font-size: 14px; line-height: 1.5; margin: 0 0 1.5rem; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); }
-  label { font-size: 14px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
-  input[type="text"], input[type="number"], select {
-    width: 100%; height: 42px; border-radius: var(--radius);
-    border: 0.5px solid var(--border-strong); padding: 0 10px;
-    font-size: 14px; background: var(--surface-0); color: var(--text-primary);
-  }
-  :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
-  button {
-    height: 44px; border-radius: var(--radius); border: 0.5px solid var(--border-strong);
-    background: var(--surface-1); color: var(--text-primary); font-size: 14px; font-weight: 500; cursor: pointer;
-  }
-  button:hover { background: var(--bg-accent); }
-  button:active { transform: scale(0.98); }
-  button.active, #addBtn, #planBtn { background: var(--signal-fill); color: #101820; border-color: var(--signal-fill); font-weight:650; }
-  .toolbar { display: flex; gap: 8px; margin-bottom: 1.5rem; }
-  .toolbar button { flex: 1; }
-  .toolbar button.print-btn { flex: 0 0 auto; padding: 0 16px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 1rem; }
-  @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
-  .card { background: var(--surface-1); border-radius: 5px; padding: 1rem; border: 0.5px solid var(--border); margin-bottom: 12px; }
-  .card p.title { font-weight: 600; font-size: 14px; margin: 0 0 12px; }
-  .field { margin-bottom: 10px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; margin-top: 1rem; }
-  th, td { text-align: left; padding: 8px 6px; border-bottom: 0.5px solid var(--border); }
-  th { color: var(--text-secondary); font-weight: 500; }
-  td.name { white-space: normal; overflow-wrap: anywhere; }
-  .tablewrap { overflow-x: auto; }
-  .empty-hint { font-size: 13px; color: var(--text-muted); margin-top: 1.5rem; }
-  .hint { font-size: 13px; color: var(--text-muted); margin: 10px 0 0; }
-  .hint strong { color: var(--text-primary); font-weight: 500; }
-  .summary { background: var(--bg-accent); border-radius: 5px; padding: 1rem; margin: 1rem 0; display: none; }
-  .summary p { font-size: 14px; margin: 0; }
-  .desc { font-size: 13px; color: var(--text-secondary); margin: 0 0 1rem; }
-  .math-box {
-    background: var(--surface-1); border-radius: 5px; padding: 1rem; margin-bottom: 1rem;
-    font-family: var(--font-mono); font-size: 12.5px; line-height: 1.8; white-space: pre-wrap;
-  }
-  .math-toggle-btn { height: 28px; padding: 0 8px; font-size: 12px; }
-  [hidden] { display: none !important; }
-  .remove-btn { border: none; height: auto; min-height: 32px; padding: 0 8px; margin: -8px 0 0 -8px; background: none; color: var(--text-muted); cursor: pointer; font-size: 14px; text-decoration: underline; }
-  summary { padding: 8px 0; }
-  [aria-invalid="true"] { border-color: var(--text-danger) !important; border-width: 2px !important; }
-
-  .brand { font: 600 12px/1.5 var(--font-mono); letter-spacing: .1em; color: #a5d8ef; }
-  .brand span { color: var(--text-muted); font-weight: 400; }
-  .tablewrap table { min-width: 1040px; }
-  td, th { font-variant-numeric: tabular-nums; }
-  #plannerError { margin: 0 0 12px; }
-  @media (max-width: 620px) {
-    body { padding: 12px; } #page { padding: 16px; }
-    .toolbar { flex-wrap: wrap; } .toolbar button { flex: 1 1 42%; }
-    .toolbar button.print-btn { flex: 1 1 100%; }
-  }
-  @media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
-  @media print {
-    :root { color-scheme: light; --surface-0: #fff; --surface-1: #f1f5f9; --surface-2: #fff; --text-primary: #101c2e; --text-secondary: #334155; --text-muted: #475569; --text-success: #166534; --text-danger: #9f1239; --border: #cbd5e1; --bg-accent: #eef8fc; --bg-success: #e5f5eb; }
-    .brand, .brand span { color: #101c2e; }
-    .tablewrap table { min-width: 0; }
-    body { background: #fff; padding: 0; }
-    #page { border: none; border-radius: 0; padding: 0; max-width: 100%; }
-    .no-print { display: none !important; }
-    .card, .math-box, .summary { break-inside: avoid; border: 0.5px solid #ccc; }
-    table { font-size: 11px; }
-    #resultsTable th:nth-child(7) { width: 24%; }
-    #resultsTable th:nth-child(6) { width: 10%; }
-    #resultsTable td { vertical-align: top; }
-    #resultsTable .hint { font-size: 10px; margin-top: 5px; }
-    #resultsTable .allocation-note { overflow-wrap: break-word; }
-    td.name { white-space: normal; overflow: visible; overflow-wrap:anywhere; }
-    table th, table td { overflow-wrap:anywhere; }
-    #plannerSection { margin: 0; padding: 0; border: 0; }
-  }
-
-  .button-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:1rem}.button-row button{padding:0 14px}
-  .status{color:var(--text-secondary);font-size:14px}.status.error{color:var(--text-danger)}.result-summary{padding:1rem;border:1px solid var(--border);background:var(--surface-1);margin-top:1rem;overflow-wrap:anywhere}
-  .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px}.metric-grid dl{margin:0}.metric-grid dt{font-size:12px;color:var(--text-muted)}.metric-grid dd{margin:4px 0 0;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
-  .details-note{font-size:13px;color:var(--text-secondary)}.details-note summary{cursor:pointer;color:var(--text-primary)}
-  .tablewrap:focus-visible{outline:2px solid var(--signal)} input,select{min-width:0} .name{max-width:180px;overflow-wrap:anywhere}
-  .allocation-warning{font-weight:600;color:var(--text-danger)}
-  @media print{[hidden] {display:none !important}.tablewrap{overflow:visible}.tablewrap table{min-width:0}.result-summary{break-inside:avoid;margin-right:1px}.details-note::details-content{content-visibility:visible!important;display:block;height:auto;} .details-note:not([open])>p{display:block}}
-
-  #readings{padding-left:1.2rem;font-size:14px;line-height:1.55;max-width:80ch} #readings li{margin-bottom:10px;overflow-wrap:anywhere;break-inside:avoid}
-
-  #detectable h3{margin:20px 0 4px;font-size:17px} #detectableTable{max-width:640px} #detectableTable th[scope=row]{color:var(--text-primary);font-weight:600} #detectableTable td,#detectableTable th{vertical-align:top;overflow-wrap:anywhere} #detectableTable .hint{margin:2px 0 0;font-weight:400}
-
-  .example-tag{display:inline-block;border:1px solid currentColor;border-radius:4px;padding:0 6px;font-size:12px;font-weight:600;white-space:nowrap} @media print{#resultsTable tr.no-print{display:none}}
-  #examples .button-row{margin-top:0} #readingsTitle:focus{outline-offset:4px}
-  .plan-text{margin:0 0 10px;font-size:14px;line-height:1.5} .small-button{height:36px;padding:0 12px} #planFileStatus{margin:8px 0 0} #planFileStatus:empty{display:none} input[type=file]{max-width:100%;color:var(--text-primary);font:inherit;font-size:14px;min-height:32px}
-
-  /* Harrier CX 0.2.0: the light report is a distinct reading surface. */
-  .brand{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:var(--text-primary);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px}
-  .brand-mark{display:inline-block;width:29px;height:22px;background:#a5d8ef;clip-path:polygon(0 0, 48% 29%, 50% 12%, 52% 29%, 100% 0, 82% 45%, 60% 61%, 50% 100%, 40% 61%, 18% 45%);flex-shrink:0}
-  .card{border-top:2px solid var(--signal);padding:1.15rem}
-  input[type="number"],input[type="text"],select{border-width:1px}
-  h2{font-weight:550;letter-spacing:-.025em}
-  button.active:hover,#addBtn:hover,#planBtn:hover{background:var(--signal-hover)}
-  @media screen{
-    #resultsWrap,#planResult{
-      color-scheme:light;
-      --surface-0:#fff;--surface-1:#f1f5f9;--surface-2:#f1f5f9;
-      --text-primary:#101820;--text-secondary:#405663;--text-muted:#405663;
-      --text-danger:#9f1239;--border:#c1cdd5;--border-strong:#718694;--signal:#655093;--bg-accent:#f3effb;
-      background:var(--surface-1);color:var(--text-primary);border:1px solid #c1cdd5;border-radius:5px;padding:clamp(12px,2vw,24px);
-    }
-    #resultsWrap th,#resultsWrap td{border-bottom-color:var(--border);vertical-align:top}
-    #resultsWrap table{margin-top:0} #resultsWrap .hint{font-size:12px;margin-top:5px}
-    #resultsWrap h3{color:var(--text-primary)} #resultsWrap .tablewrap{padding-bottom:8px}
-    #planResult .metric-grid dd{font-size:26px;letter-spacing:-.02em}
-  }
-  /* Narrow screens: one labelled block per result instead of a sideways-scrolling table. */
-  @media screen and (max-width:760px){
-    .tablewrap{overflow:visible} .tablewrap table{min-width:0}
-    #resultsTable,#resultsTable tbody,#resultsTable tr,#resultsTable td{display:block}
-    #resultsTable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-    #resultsTable tr{padding:10px 0 14px;border-bottom:1px solid var(--border-strong)}
-    #resultsTable td{display:flow-root;border:0;padding:5px 0 5px 42%;font-size:14px;overflow-wrap:anywhere}
-    #resultsTable td::before{content:attr(data-label);float:left;width:calc(38%/.58);margin-left:calc(-42%/.58);color:var(--text-secondary);font-size:13px}
-    #resultsTable td.name{max-width:none;padding-left:0;font-size:16px;font-weight:600} #resultsTable td.name .hint{font-weight:400}
-    #resultsTable td.name::before,#resultsTable td:last-child::before{content:none} #resultsTable td:last-child{padding-left:0}
-    .remove-btn{min-height:44px;margin:0 0 0 -8px}
-  }
-  @media print{#detectable h3{margin-top:10px} #detectableTable{margin-top:4px} #detectableTable td,#detectableTable th{padding:3px 6px} #detectableTable .hint{display:inline;margin-left:8px;font-size:inherit}}
-  @media print{.brand-mark{background:#101820;print-color-adjust:exact}}
-
-/* Harrier CX 0.3.2 — lavender product accent; glacier parent wing. */
-.hx-brand-mark{display:block;width:34px;height:34px;flex-shrink:0}
-.hx-product-title{display:flex;align-items:center;gap:12px;min-width:0}
-.hx-product-mark{display:block;width:48px;height:48px;flex-shrink:0}
-@media(max-width:400px){.hx-product-mark{width:40px;height:40px}.hx-product-title{gap:9px}}
-@media print{.hx-product-mark,.hx-brand-mark{display:none}}
-.founder-access a{color:var(--text-primary);text-decoration:underline;text-underline-offset:3px}.founder-access a:focus-visible{outline:2px solid currentColor;outline-offset:4px}.founder-access{margin-top:24px}\n</style>
+<title>StatHarrier | Harrier CX</title>
+<link rel="icon" type="image/png" href="./harrier-icon.png">
+<link rel="stylesheet" href="./instrument.css">
+<link rel="stylesheet" href="./tool.css">
+<link rel="stylesheet" href="./stat.css">
 </head>
-<body><main id="page">
-<div class="brand"><img class="hx-brand-mark" src="./harrier-mark.png" width="34" height="34" alt=""> HARRIER CX <span> / EXPERIMENTATION</span></div>
-<h1 class="hx-product-title"><img class="hx-product-mark" src="./product-mark.png" width="48" height="48" alt="">StatHarrier</h1>
-<p class="tagline">Plan the experiment. Know what the result means.</p>
-<p class="subtitle">Compare binary conversion rates and plan a fixed-horizon experiment. Reference-tested preview; not a sequential or multiple-comparison method.</p>
-<p class="preview-note"><strong>Development preview.</strong> No statistician has reviewed this tool yet. Don't rely on it alone for a decision that matters.</p>
-<div class="toolbar no-print" role="group" aria-label="Calculator views">
-<button id="tabQuick" class="active" aria-pressed="true">Compare results</button><button id="tabPlanner" aria-pressed="false">Power &amp; sample size</button><button id="printBtn" class="print-btn">Print / save PDF</button>
+<body class="hx hx-housing">
+<svg class="hx-symbols" width="0" height="0" aria-hidden="true"><defs>
+<symbol id="harrier-wing-symbol" viewBox="0 0 64 64"><path d="M32 51C27 41 20 34 11 29.5L15.5 20.5C23 24.5 28.5 30 32 37 35.5 30 41 24.5 48.5 20.5L53 29.5C44 34 37 41 32 51Z"/><path d="M9 28.5 13.4 19.6 1.5 14Z"/><path d="M55 28.5 50.6 19.6 62.5 14Z"/></symbol>
+<symbol id="tagharrier-symbol" viewBox="0 0 24 24"><circle cx="7" cy="7" r="4"/><circle cx="17" cy="7" r="4"/><circle cx="7" cy="17" r="4"/><path fill-rule="evenodd" d="M17 13a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 1.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Z"/></symbol>
+<symbol id="signalharrier-symbol" viewBox="0 0 24 24"><path d="M2 4H8.6L13.2 11H16.3A3 3 0 1 1 16.3 13H13.2L8.6 20H2V18H7.5L11.4 12 7.5 6H2Z"/></symbol>
+<symbol id="liftharrier-symbol" viewBox="0 0 24 24"><path d="M2 16H11V19H2ZM13 5H22V8H13ZM11 8.4H13V10.2H11ZM11 12.2H13V14H11Z"/></symbol>
+<symbol id="statharrier-symbol" viewBox="0 0 24 24"><path d="M4 3H6V21H4ZM9 8H11V11H13.4A2.8 2.8 0 0 1 18.6 11H20V8H22V16H20V13H18.6A2.8 2.8 0 0 1 13.4 13H11V16H9Z"/></symbol>
+</defs></svg>
+<a class="hx-skip" href="#main">Skip to content</a>
+<header>
+  <nav class="hx-bar" aria-label="Harrier CX"><a class="hx-home" href="https://harriercx.com/"><svg class="hx-wing" width="34" height="34" aria-hidden="true"><use href="#harrier-wing-symbol"/></svg>Harrier CX<span class="hx-hidden"> home</span></a><ul class="hx-tools">
+    <li><a href="https://harriercx.com/tagharrier.html"><svg class="hx-glyph" width="18" height="18" aria-hidden="true"><use href="#tagharrier-symbol"/></svg><span>Tag<span class="hx-suffix">Harrier</span></span></a></li>
+    <li><a href="https://signal.harriercx.com/"><svg class="hx-glyph" width="18" height="18" aria-hidden="true"><use href="#signalharrier-symbol"/></svg><span>Signal<span class="hx-suffix">Harrier</span></span></a></li>
+    <li><a href="https://lift.harriercx.com/"><svg class="hx-glyph" width="18" height="18" aria-hidden="true"><use href="#liftharrier-symbol"/></svg><span>Lift<span class="hx-suffix">Harrier</span></span></a></li>
+    <li><span class="hx-here" aria-current="page"><svg class="hx-glyph" width="18" height="18" aria-hidden="true"><use href="#statharrier-symbol"/></svg><span>Stat<span class="hx-suffix">Harrier</span></span></span></li>
+  </ul><span class="hx-end"><a href="https://harriercx.com/getting-started.html">Guide</a></span></nav>
+</header>
+<aside class="hx-preview preview-note" aria-label="Status"><strong>Development preview.</strong> No statistician has reviewed this tool yet. Don't rely on it alone for a decision that matters.</aside>
+<main id="main" class="hx-page" tabindex="-1">
+<div class="hx-masthead">
+  <div><h1><svg class="hx-glyph" width="26" height="26" aria-hidden="true"><use href="#statharrier-symbol"/></svg>StatHarrier</h1><p>Plan the experiment. Know what the result means.</p><p class="hx-intro">Compare binary conversion rates and plan a fixed-horizon experiment. Reference-tested preview; not a sequential or multiple-comparison method.</p></div>
+  <div class="hx-views no-print"><div class="hx-views" role="group" aria-label="Calculator views"><button class="hx-btn" type="button" id="tabQuick" aria-pressed="true">Compare results</button><button class="hx-btn" type="button" id="tabPlanner" aria-pressed="false">Power &amp; sample size</button></div><button class="hx-btn" type="button" id="printBtn">Print / save PDF</button></div>
 </div>
+
 <section id="quickSection" aria-labelledby="quickTitle">
+<div class="hx-tool">
+<div class="hx-first no-print" id="examples"><h2 id="examplesTitle">New here? Try a made-up example</h2><p class="hx-quiet">Each one shows how StatHarrier reads a result. Your form stays as it is.</p><div class="hx-buttons" id="exampleButtons" role="group" aria-labelledby="examplesTitle"></div></div>
+<div class="hx-controls no-print">
 <h2 id="quickTitle">Experiment results</h2>
-<p class="desc">Enter independent participants and unique converters, not repeat orders. Choose the alternative and alpha before the experiment. The interval is two-sided even when the test is directional.</p>
-<div id="examples" class="card no-print"><p class="title" id="examplesTitle">New here? Try a made-up example</p><div id="exampleButtons" class="button-row" role="group" aria-labelledby="examplesTitle"></div></div>
-<div class="card no-print"><div id="planFileField"><label for="planFile">Load a saved plan (optional)</label><input type="file" id="planFile" accept="application/json,.json" aria-describedby="planFileHint"><p id="planFileHint" class="hint">Fills in your settings and compares the result with the plan. StatHarrier can't confirm when a plan was made or whether it was changed. The file stays on this device.</p></div>
-<div id="linkedPlan" tabindex="-1" role="group" aria-label="Linked plan" hidden><p id="linkedPlanText" class="plan-text"></p><button id="clearPlan" type="button" class="small-button">Remove plan</button></div>
-<p id="planFileStatus" class="status" role="status"></p></div>
+<p class="hx-intro">Enter independent participants and unique converters, not repeat orders. Choose the alternative and alpha before the experiment. The interval is two-sided even when the test is directional.</p>
 <form id="comparison" class="no-print">
-<div class="field"><label for="testName">Test name (optional)</label><input type="text" id="testName" maxlength="120" placeholder="e.g. Checkout CTA comparison"></div>
-<div class="grid2">
-<div class="card" role="group" aria-labelledby="armATitle"><p class="title" id="armATitle">Control (A)</p><div class="field"><label for="aSize">Participants</label><input required type="number" min="1" max="1000000000" step="1" id="aSize"></div><div class="field"><label for="aOrders">Converters</label><input required type="number" min="0" step="1" id="aOrders"></div></div>
-<div class="card" role="group" aria-labelledby="armBTitle"><p class="title" id="armBTitle">Variant (B)</p><div class="field"><label for="bSize">Participants</label><input required type="number" min="1" max="1000000000" step="1" id="bSize"></div><div class="field"><label for="bOrders">Converters</label><input required type="number" min="0" step="1" id="bOrders"></div></div>
+<div class="hx-field"><label for="testName">Test name (optional)</label><input id="testName" type="text" maxlength="120" placeholder="e.g. Checkout CTA comparison"></div>
+<div class="hx-group" role="group" aria-labelledby="armATitle"><h3 id="armATitle">Control (A)</h3><div class="hx-pair">
+<div class="hx-field"><label for="aSize">Participants</label><input id="aSize" required type="number" min="1" max="1000000000" step="1"></div>
+<div class="hx-field"><label for="aOrders">Converters</label><input id="aOrders" required type="number" min="0" step="1"></div>
+</div></div>
+<div class="hx-group" role="group" aria-labelledby="armBTitle"><h3 id="armBTitle">Variant (B)</h3><div class="hx-pair">
+<div class="hx-field"><label for="bSize">Participants</label><input id="bSize" required type="number" min="1" max="1000000000" step="1"></div>
+<div class="hx-field"><label for="bOrders">Converters</label><input id="bOrders" required type="number" min="0" step="1"></div>
+</div></div>
+<div class="hx-group" role="group" aria-labelledby="settingsTitle"><h3 id="settingsTitle">Test settings</h3>
+<div>
+<div class="hx-field" id="planFileField"><label for="planFile">Load a saved plan (optional)</label><input type="file" id="planFile" accept="application/json,.json" aria-describedby="planFileHint"><p id="planFileHint" class="hx-note">Fills in your settings and compares the result with the plan. StatHarrier can't confirm when a plan was made or whether it was changed. The file stays on this device.</p></div>
+<div id="linkedPlan" class="hx-group" tabindex="-1" role="group" aria-label="Linked plan" hidden><p id="linkedPlanText" class="hx-note"></p><button id="clearPlan" type="button" class="hx-btn">Remove plan</button></div>
+<p id="planFileStatus" class="hx-message" role="status"></p>
 </div>
-<div class="grid2"><div><label for="comparisonAlpha">Alpha</label><input type="number" required id="comparisonAlpha" value="0.05" min="0.0001" max="0.2" step="any"></div><div><label for="comparisonAlternative">Pre-specified alternative</label><select id="comparisonAlternative"><option value="two-sided">Two-sided: A ≠ B</option><option value="greater">One-sided: B &gt; A</option><option value="less">One-sided: B &lt; A</option></select></div></div>
-<div class="field"><label for="comparisonSplit">Planned variant allocation (%) — optional</label><input type="number" id="comparisonSplit" min="5" max="95" step="any" aria-describedby="allocationHint" placeholder="e.g. 50"><p id="allocationHint" class="hint">Enter the pre-specified split only for a fixed-allocation experiment. A mismatch at α = 0.01 is a diagnostic, not a conversion effect.</p></div>
-<button id="addBtn" style="width:100%" type="submit">Add experiment result</button>
-<p class="status" id="compareStatus" role="status"></p>
+<div class="hx-field"><label for="comparisonAlpha">Alpha</label><input id="comparisonAlpha" required type="number" value="0.05" min="0.0001" max="0.2" step="any"></div>
+<div class="hx-field"><label for="comparisonAlternative">Pre-specified alternative</label><select id="comparisonAlternative"><option value="two-sided">Two-sided: A ≠ B</option><option value="greater">One-sided: B &gt; A</option><option value="less">One-sided: B &lt; A</option></select></div>
+<div class="hx-field"><label for="comparisonSplit">Planned variant allocation (%), optional</label><input id="comparisonSplit" type="number" min="5" max="95" step="any" placeholder="e.g. 50" aria-describedby="comparisonSplitHint"><p class="hx-note" id="comparisonSplitHint">Enter the pre-specified split only for a fixed-allocation experiment. A mismatch at α = 0.01 is a diagnostic, not a conversion effect.</p></div>
+</div>
+<button class="hx-btn is-primary hx-wide-btn" id="addBtn" type="submit">Add experiment result</button>
+<p class="hx-message" id="compareStatus" role="status"></p>
 </form>
-<p id="emptyHint" class="hint">Results appear here after you add an experiment.</p>
-<div id="resultsWrap" hidden>
-<div class="tablewrap" tabindex="0" role="region" aria-label="Experiment results table"><table id="resultsTable" role="table"><thead role="rowgroup"><tr role="row"><th scope="col">Experiment</th><th scope="col">A / B rate</th><th scope="col">Absolute lift (pp)</th><th scope="col">Relative lift</th><th scope="col">Two-sided CI (pp)</th><th scope="col">p-value</th><th scope="col">Test decision</th><th scope="col" class="no-print">Action</th></tr></thead><tbody id="bodyRows" role="rowgroup"></tbody></table></div>
-<h3 id="readingsTitle" tabindex="-1">What these results say</h3><ul id="readings" aria-labelledby="readingsTitle"></ul>
-<p id="exampleNote" class="hint no-print" hidden>Made-up examples are left out of exports and print now that you have added a result of your own.</p>
-<div class="button-row no-print"><button id="exportReport">Export report (Markdown)</button><button id="exportJson">Export JSON</button><button id="exportCsv">Export CSV</button></div>
 </div>
-<details class="details-note"><summary>Method and interpretation</summary><p>Two-proportion z-test with pooled null variance; Newcombe difference interval from Wilson score bounds. Sparse observed or null-expected cells: descriptive results and interval only; no normal p-value. A zero baseline makes relative lift undefined. The interval is two-sided and need not agree exactly with the separate z-test. No adjustment for peeking, multiplicity or clustering. Optional sample ratio mismatch (SRM) diagnostic uses Pearson chi-square with one degree of freedom and α = 0.01; expected assignment counts must be at least 5. Investigate flagged mismatches before interpreting outcomes. A non-flagged check does not establish valid randomization. Not rejecting the null does not prove equality.</p></details>
+<div class="hx-result">
+<p id="emptyHint" class="hx-quiet no-print">Results appear here after you add an experiment.</p>
+<div id="resultsWrap" hidden>
+<h2 id="readingsTitle" tabindex="-1">What these results say</h2><p id="severalTests" class="hx-quiet" hidden></p>
+<ul class="hx-readings" id="readings" aria-labelledby="readingsTitle"></ul>
+<section class="hx-data hx-sheet" aria-labelledby="numbersTitle"><h2 id="numbersTitle">Compare the numbers</h2>
+<div class="tablewrap"><table class="hx-table" id="resultsTable" role="table"><thead role="rowgroup"><tr role="row"><th scope="col" class="name">Experiment</th><th scope="col">A / B rate</th><th scope="col">Absolute lift (pp)</th><th scope="col">Relative lift</th><th scope="col">Two-sided CI (pp)</th><th scope="col">p-value</th><th scope="col" class="no-print">Action</th></tr></thead><tbody id="bodyRows" role="rowgroup"></tbody></table></div>
+<p id="exampleNote" class="hx-note no-print" hidden>Made-up examples are left out of exports and print now that you have added a result of your own.</p>
+<div class="hx-buttons no-print" id="exports"><button class="hx-btn is-primary" type="button" id="exportReport">Export report (Markdown)</button><button class="hx-btn" type="button" id="exportJson">Export JSON</button><button class="hx-btn" type="button" id="exportCsv">Export CSV</button></div>
 </section>
+</div>
+</div>
+</div>
+<div class="hx-notes"><details><summary>Method and interpretation</summary><p>Two-proportion z-test with pooled null variance; Newcombe difference interval from Wilson score bounds. Sparse observed or null-expected cells: descriptive results and interval only; no normal p-value. A zero baseline makes relative lift undefined. The interval is two-sided and need not agree exactly with the separate z-test. No adjustment for peeking, multiplicity or clustering. Optional sample ratio mismatch (SRM) diagnostic uses Pearson chi-square with one degree of freedom and α = 0.01; expected assignment counts must be at least 5. Investigate flagged mismatches before interpreting outcomes. A non-flagged check does not establish valid randomization. Not rejecting the null does not prove equality.</p></details></div>
+</section>
+
 <section id="plannerSection" hidden aria-labelledby="planTitle">
-<h2 id="planTitle">Power &amp; sample size</h2><p class="desc">Plan an eligible participant count before launch. Rates are percentages, not decimals. Estimates assume constant eligible daily traffic, independent binary outcomes and fixed allocation.</p>
-<form id="planner" class="no-print"><div class="card">
-<div class="grid2"><div><label for="baseline">Baseline conversion (%)</label><input required id="baseline" type="number" min="0.000001" max="99.999999" step="any" value="10"></div><div><label for="target">Target conversion (%)</label><input required id="target" type="number" min="0.000001" max="99.999999" step="any" value="12"></div></div>
-<div class="grid2"><div><label for="split">Variant allocation (%)</label><input required id="split" type="number" min="5" max="95" step="any" value="50"></div><div><label for="traffic">Total eligible participants per day</label><input required id="traffic" type="number" min="1" max="1000000000" step="1" value="1000"></div></div>
-<div class="grid2"><div><label for="alpha">Alpha</label><input required id="alpha" type="number" min="0.0001" max="0.2" step="any" value="0.05"></div><div><label for="power">Target power (%)</label><input required id="power" type="number" min="50" max="99" step="any" value="80"></div></div>
-<label for="planAlternative">Pre-specified alternative</label><select id="planAlternative"><option value="two-sided">Two-sided: A ≠ B</option><option value="greater">One-sided: B &gt; A</option><option value="less">One-sided: B &lt; A</option></select>
-</div><button id="planBtn" style="width:100%" type="submit">Calculate sample size</button></form>
-<p id="plannerError" class="status" role="status"></p>
-<div id="planResult" class="result-summary" hidden aria-live="polite"><div id="planMetrics" class="metric-grid"></div><p id="planExplanation" class="hint"></p><p id="planCheck" class="hint"></p>
-<div id="detectable" hidden><h3 id="detectableTitle">Smallest change you could detect, by run time</h3><p class="hint">Same baseline, traffic, split, alpha and target power, in the direction of your target. Choose a run time before you start. Approximate, and not a reason to stop early.</p>
-<table id="detectableTable" aria-labelledby="detectableTitle"><thead><tr><th scope="col">Run time</th><th scope="col">Variant rate</th><th scope="col">Change</th></tr></thead><tbody id="detectableRows"></tbody></table></div><div class="button-row no-print"><button id="usePlan">Use this plan for results</button><button id="exportPlan">Export plan JSON</button></div></div>
-<details class="details-note"><summary>Planning method and limitations</summary><p>Normal approximation using pooled variance under the null and unpooled variance under the specified alternative, with conservative integer rounding and at least 20 expected observations per success/failure cell under both modeled hypotheses. This planning guard reduces the risk of sparse observed results; it does not provide exact power or guarantee eligibility. The approximate power can differ from the finite-sample probability of a significant result, so the enumerated power is shown beside it whenever the plan is small enough to compute. Enumeration assumes independent binomial outcomes at exactly the entered rates. It is a numerical sum, not an exact test or a guarantee. The z-test itself is approximate: its false-positive rate can be above or below alpha, most noticeably with one-sided tests, small alpha, few conversions or very uneven splits. Estimated duration is time to satisfy both arms; it is not a stopping rule or a guarantee. Allow for full business cycles, ramp, exclusions, lost observations and pre-specified decision rules.</p></details>
+<div class="hx-tool">
+<div class="hx-controls">
+<h2 id="planTitle">Power &amp; sample size</h2>
+<p class="hx-intro no-print">Plan an eligible participant count before launch. Rates are percentages, not decimals. Estimates assume constant eligible daily traffic, independent binary outcomes and fixed allocation.</p>
+<form id="planner" class="no-print">
+<div class="hx-pair">
+<div class="hx-field"><label for="baseline">Baseline conversion (%)</label><input id="baseline" required type="number" min="0.000001" max="99.999999" step="any" value="10"></div>
+<div class="hx-field"><label for="target">Target conversion (%)</label><input id="target" required type="number" min="0.000001" max="99.999999" step="any" value="12"></div>
+</div>
+<div class="hx-field"><label for="traffic">Total eligible participants per day</label><input id="traffic" required type="number" min="1" max="1000000000" step="1" value="1000"></div>
+<div class="hx-group" role="group" aria-labelledby="planSettingsTitle"><h3 id="planSettingsTitle">Test settings</h3>
+<div class="hx-field"><label for="split">Variant allocation (%)</label><input id="split" required type="number" min="5" max="95" step="any" value="50"></div>
+<div class="hx-pair">
+<div class="hx-field"><label for="alpha">Alpha</label><input id="alpha" required type="number" min="0.0001" max="0.2" step="any" value="0.05"></div>
+<div class="hx-field"><label for="power">Target power (%)</label><input id="power" required type="number" min="50" max="99" step="any" value="80"></div>
+</div>
+<div class="hx-field"><label for="planAlternative">Pre-specified alternative</label><select id="planAlternative"><option value="two-sided">Two-sided: A ≠ B</option><option value="greater">One-sided: B &gt; A</option><option value="less">One-sided: B &lt; A</option></select></div>
+</div>
+<button class="hx-btn is-primary hx-wide-btn" id="planBtn" type="submit">Calculate sample size</button>
+</form>
+<p id="plannerError" class="hx-message" role="status"></p>
+</div>
+<div class="hx-result">
+<p id="planHint" class="hx-quiet no-print">Your sample size appears here.</p>
+<div id="planResult" class="hx-reading hx-sheet" hidden aria-live="polite">
+<div class="hx-answer"><svg class="hx-pointer" viewBox="0 0 24 22" aria-hidden="true"><path d="M1 3 20 11 1 19Z"/></svg><h3 id="planAnswer"></h3><p id="planTime"></p></div>
+<div class="hx-part"><h4>Evidence</h4><div><p id="planExplanation"></p><dl id="planTotals"></dl><p id="planCheck"></p>
+<div id="detectable" hidden><h5 id="detectableTitle">Smallest change you could detect, by run time</h5><p class="hx-note">Same baseline, traffic, split, alpha and target power, in the direction of your target. Choose a run time before you start. Approximate, and not a reason to stop early.</p>
+<table class="hx-table" id="detectableTable" aria-labelledby="detectableTitle"><thead><tr><th scope="col">Run time</th><th scope="col">Variant rate</th><th scope="col">Change</th></tr></thead><tbody id="detectableRows"></tbody></table></div></div></div>
+<div class="hx-part no-print"><h4>Next step</h4><div><p>Save the plan before you start the test. When it ends, load the plan to compare the result with it.</p><div class="hx-buttons"><button class="hx-btn is-primary" type="button" id="exportPlan">Export plan JSON</button><button class="hx-btn" type="button" id="usePlan">Use this plan for results</button></div></div></div>
+</div>
+</div>
+</div>
+<div class="hx-notes"><details><summary>Planning method and limitations</summary><p>Normal approximation using pooled variance under the null and unpooled variance under the specified alternative, with conservative integer rounding and at least 20 expected observations per success/failure cell under both modeled hypotheses. This planning guard reduces the risk of sparse observed results; it does not provide exact power or guarantee eligibility. The approximate power can differ from the finite-sample probability of a significant result, so the enumerated power is shown beside it whenever the plan is small enough to compute. Enumeration assumes independent binomial outcomes at exactly the entered rates. It is a numerical sum, not an exact test or a guarantee. The z-test itself is approximate: its false-positive rate can be above or below alpha, most noticeably with one-sided tests, small alpha, few conversions or very uneven splits. Estimated duration is time to satisfy both arms; it is not a stopping rule or a guarantee. Allow for full business cycles, ramp, exclusions, lost observations and pre-specified decision rules.</p></details></div>
 </section>
-<section class="no-print founder-access" aria-labelledby="founder-access-title"><h2 id="founder-access-title">Access</h2><p>The calculator stays free without an account. Statistical review and release gates still apply.</p><p><a href="https://ramseyjlewis.com/contact/" target="_blank" rel="noopener">Request Founder Access (opens in a new tab)</a> — contact Ramsey about advanced capabilities across Harrier CX. No invitation provides administrator access.</p></section></main><script type="module" src="./app.mjs"></script></body></html>
+
+<section class="hx-foot no-print founder-access" aria-labelledby="founder-access-title"><h2 id="founder-access-title">Access</h2><p>The calculator stays free without an account.</p><p><a href="https://ramseyjlewis.com/contact/" target="_blank" rel="noopener">Request Founder Access (opens in a new tab)</a> to contact Ramsey about advanced capabilities across Harrier CX.</p></section>
+</main>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

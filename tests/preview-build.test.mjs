@@ -11,7 +11,7 @@ test('preview packages only the intended web files and verifies checksums', asyn
   try {
     const output = join(temp, 'preview');
     await buildPreview(output);
-    const expected = ["app.mjs", "examples.mjs", "finite-sample.mjs", "harrier-mark.png", "index.html", "plan-link.mjs", "preview-manifest.json", "product-mark.png", "report.mjs", "stats-core.mjs"];
+    const expected = ["app.mjs", "barlow-ofl.txt", "examples.mjs", "finite-sample.mjs", "harrier-icon.png", "ibm-plex-mono-ofl.txt", "index.html", "instrument.css", "plan-link.mjs", "preview-manifest.json", "report.mjs", "scale.mjs", "stat.css", "stats-core.mjs", "tool.css"];
     assert.deepEqual((await readdir(output)).sort(), expected);
     const manifest = JSON.parse(await readFile(join(output, 'preview-manifest.json'), 'utf8'));
     assert.equal(manifest.kind, 'synthetic-preview');
@@ -43,7 +43,8 @@ test('preview exposes a contact-only access path without relaxing its CSP or fre
   const access=html.match(/<section[^>]*class="[^"]*founder-access"[\s\S]*?<\/section>/)[0];
   assert.match(access,/free without an account/);
   assert.match(access,/href="https:\/\/ramseyjlewis\.com\/contact\/" target="_blank" rel="noopener">Request Founder Access \(opens in a new tab\)/);
-  assert.match(access,/No invitation provides administrator access/);
+  assert.doesNotMatch(access,/release gates|administrator/);
+  assert.doesNotMatch(html,/\\n/);
   assert.doesNotMatch(access,/<(?:form|input|script|button)\b/i);
   assert.match(html,/connect-src 'none'/);
 });

@@ -1,7 +1,5 @@
 # StatHarrier
 
-![Product mark](product-mark.png)
-
 **Plan the experiment. Know what the result means.**
 
 StatHarrier is a browser-based experiment statistics and planning tool for analysts, growth teams and experimentation practitioners. It aims to make two-group conversion comparisons and test planning transparent, without treating a p-value as a verdict on a business decision.
@@ -16,7 +14,7 @@ The preview offers:
 
 - **Comparison** of two conversion rates, with an interval, absolute and relative lift, and a plain-language reading.
 - **Planning** of sample size, duration and smallest detectable change, with approximate power and an enumerated check beside it.
-- **Checks** for uneven assignment, sparse data, early looks and settings that differ from a saved plan.
+- **Checks** for uneven assignment, sparse data, early looks, several tests side by side and settings that differ from a saved plan.
 - **Worked examples** with made-up numbers for a first visit.
 - **Exports** to Markdown, CSV and JSON, and a print layout.
 
@@ -62,7 +60,7 @@ Reference values were generated with SciPy 1.17.0 using Pearson chi-square witho
 
 References: [two-proportion z-test](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.proportions_ztest.html), [Newcombe difference interval](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.confint_proportions_2indep.html), [normal-approximate power](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.power_proportions_2indep.html), [SciPy normal tails](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html).
 
-Export observed results (including allocation diagnostics) as local CSV, JSON (schema v6), or as a Markdown report with a plain-language reading, and plans as local JSON (schema v3). CSV strings are quoted with formula-prefix guards. A saved plan can be loaded with the results, so the tool can compare the total, each arm and the settings. The plan is whatever the user supplies: StatHarrier can't confirm that it was made before the experiment or left unchanged. Only `harrier-stats-plan/3` files are accepted, and their sizes are calculated again. Print the selected view. Representative real-browser mobile/keyboard/print checks passed in sprint 3; rerun for new changes. Full assistive technology and independent practitioner review still required before public release.
+Export observed results (including allocation diagnostics) as local CSV, JSON (schema v6), or as a Markdown report with a plain-language reading, and plans as local JSON (schema v3). CSV strings are quoted with formula-prefix guards. A saved plan can be loaded with the results, so the tool can compare the total, each arm and the settings. The plan is whatever the user supplies: StatHarrier can't confirm that it was made before the experiment or left unchanged. Only `harrier-stats-plan/3` files are accepted, and their sizes are calculated again. Print the selected view. Browser checks run in Chrome, Firefox and Safari for each change. A person has not yet tested it with a screen reader, and no statistician has reviewed it.
 
 [Private beta readiness](docs/PRIVATE-BETA.md) · [Build roadmap](ROADMAP.md) · [Deployment contract](DEPLOYMENT.md) · [Design and development instructions](AGENTS.md)
 
