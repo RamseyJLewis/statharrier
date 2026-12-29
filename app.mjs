@@ -6,6 +6,10 @@ import {DIRECTION,TOOL_VERSION,allocationText,confidence,decision,formatP,interp
 import {canDraw,scale} from './scale.mjs';
 const $=id=>document.getElementById(id);
 const results=[];let plan=null;let linkedPlan=null;let nextId=1;
+// Results live only on this page, so the browser asks before leaving loses one that was never exported. Examples don't count.
+const exported=new Set(),askFirst=e=>e.preventDefault();
+function guardResults(){(results.some(r=>r.source==='user'&&!exported.has(r.id))?addEventListener:removeEventListener)('beforeunload',askFirst);}
+function exportResults(name,mime,write){const chosen=exportRows(results);save(name,write(chosen),mime);for(const r of chosen.rows)exported.add(r.id);guardResults();}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const FIELD_NAMES={aSize:'Control participants',aOrders:'Control converters',bSize:'Variant participants',bOrders:'Variant converters',comparisonAlpha:'Alpha',comparisonSplit:'Planned variant allocation',baseline:'Baseline conversion',target:'Target conversion',split:'Variant allocation',traffic:'Participants per day',alpha:'Alpha',power:'Target power'};
 // An error tied to one input, so the page can mark it and move focus there.
@@ -39,6 +43,7 @@ function technical(r){
  return [['Test decision',decision(r)],['Alternative',DIRECTION[r.alternative]],['Alpha',r.alpha],['z',r.z==null?'Not estimated':r.z.toFixed(3)],['p-value',formatP(r)],['Assignment check',allocationText(r.allocation)]].map(([label,value])=>'<dt>'+label+'</dt><dd>'+esc(value)+'</dd>').join('');
 }
 function renderResults(){
+ guardResults();
  // Once there is a real result, examples stay on screen but leave exports and print.
  const {rows,leftOut}=exportRows(results),caution=severalTests(rows),skip=r=>leftOut&&r.source==='example'?' no-print':'',tag=r=>r.source==='example'?EXAMPLE_TAG:'';
  $('exampleNote').hidden=!leftOut;$('severalTests').hidden=!caution;$('severalTests').textContent=caution;
@@ -121,9 +126,9 @@ $('planner').addEventListener('submit',e=>{e.preventDefault();clearError();inval
  }catch(err){showError('plannerError',err);}});
 function save(name,content,mime){const url=URL.createObjectURL(new Blob([content],{type:mime})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 const now=()=>new Date().toISOString();
-$('exportJson').addEventListener('click',()=>save('statharrier-results.json',JSON.stringify(resultsDocument(exportRows(results),now()),null,2),'application/json'));
-$('exportReport').addEventListener('click',()=>save('statharrier-report.md',resultsMarkdown(exportRows(results).rows,now()),'text/markdown;charset=utf-8'));
-$('exportCsv').addEventListener('click',()=>save('statharrier-results.csv',resultsCsv(exportRows(results).rows),'text/csv;charset=utf-8'));
+$('exportJson').addEventListener('click',()=>exportResults('statharrier-results.json','application/json',chosen=>JSON.stringify(resultsDocument(chosen,now()),null,2)));
+$('exportReport').addEventListener('click',()=>exportResults('statharrier-report.md','text/markdown;charset=utf-8',({rows})=>resultsMarkdown(rows,now())));
+$('exportCsv').addEventListener('click',()=>exportResults('statharrier-results.csv','text/csv;charset=utf-8',({rows})=>resultsCsv(rows)));
 $('exportPlan').addEventListener('click',()=>{if(plan)save('statharrier-plan.json',JSON.stringify({schema:'harrier-stats-plan/3',tool:'StatHarrier',toolVersion:TOOL_VERSION,exportedAt:now(),...plan},null,2),'application/json');});
 function show(planner){$('plannerSection').hidden=!planner;$('quickSection').hidden=planner;for(const [id,active] of [['tabQuick',!planner],['tabPlanner',planner]]){$(id).setAttribute('aria-pressed',String(active));}}
 $('tabQuick').addEventListener('click',()=>show(false));$('tabPlanner').addEventListener('click',()=>show(true));$('printBtn').addEventListener('click',()=>window.print());

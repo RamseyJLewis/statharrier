@@ -38,13 +38,20 @@ test('power planning rejects invalid rate, alpha, allocation, traffic, direction
 });
 test('CSV quotes untrusted text and blocks formula injection',()=>{for(const text of ['=2+2','  +1','\t@SUM(1)','-1','\r=CMD'])assert.ok(core.csvCell(text).startsWith('"\''));assert.equal(core.csvCell('a"b'),'"a""b"');assert.equal(core.csvCell(-2),'"-2"');});
 function harness(){
- const nodes=new Map();let focused=null;
+ const nodes=new Map(),leave=new Set();let focused=null;
  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',style:{},handlers:{},textContent:'',innerHTML:'',hidden:false,classList:{toggle(){}},setAttribute(k,v){this.attributes[k]=v},getAttribute(k){return this.attributes[k]??null},removeAttribute(k){delete this.attributes[k]},attributes:{},focus(){focused=id},addEventListener(k,f){this.handlers[k]=f},querySelectorAll(){return[]},replaceChildren(){},append(){}});return nodes.get(id)};
- const doc={getElementById:node,createElement:()=>({append(){},textContent:''})},cx=vm.createContext({document:doc,...core,...finiteSample,...report,...planLink,...scale,...examples,window:{print(){}}});vm.runInContext(source,cx);
+ const doc={getElementById:node,createElement:()=>({append(){},click(){},textContent:''})},cx=vm.createContext({document:doc,...core,...finiteSample,...report,...planLink,...scale,...examples,window:{print(){}},Blob,URL:{createObjectURL:()=>'blob:x',revokeObjectURL(){}},setTimeout:()=>0,addEventListener:(k,f)=>k==='beforeunload'&&leave.add(f),removeEventListener:(k,f)=>leave.delete(f)});vm.runInContext(source,cx);
  const set=values=>{for(const [id,value] of Object.entries(values))node(id).value=String(value)};
  const submit=id=>node(id).handlers.submit({preventDefault(){}});
- return {node,set,submit,focused:()=>focused,results:()=>JSON.parse(vm.runInContext('JSON.stringify(results)',cx))};
+ return {node,set,submit,focused:()=>focused,asksBeforeLeaving:()=>{let asked=false;for(const f of leave)f({preventDefault(){asked=true}});return asked;},runExample:()=>vm.runInContext('runExample(EXAMPLES[0])',cx),results:()=>JSON.parse(vm.runInContext('JSON.stringify(results)',cx))};
 }
+test('leaving asks first only while a real result has not been exported',()=>{
+ const h=harness(),add=()=>{h.set({aSize:1000,aOrders:100,bSize:1000,bOrders:130,comparisonAlpha:.05,comparisonAlternative:'two-sided'});h.submit('comparison');};
+ assert.equal(h.asksBeforeLeaving(),false);h.set({aSize:5});h.node('comparison').handlers.input();assert.equal(h.asksBeforeLeaving(),false,'typed entries come back with the browser');
+ h.runExample();assert.equal(h.results().length,1);assert.equal(h.asksBeforeLeaving(),false,'an example is not work');
+ for(const id of ['exportJson','exportReport','exportCsv']){add();assert.equal(h.asksBeforeLeaving(),true,id);h.node(id).handlers.click();assert.equal(h.asksBeforeLeaving(),false,id);}
+ add();assert.equal(h.asksBeforeLeaving(),true,'a result added after an export');
+});
 test('comparison form renders escaped names and retains prior result on invalid input',()=>{
  const h=harness();h.set({testName:'<img src=x onerror=alert(1)>',aSize:1000,aOrders:100,bSize:1000,bOrders:130,comparisonAlpha:.05,comparisonAlternative:'two-sided'});h.submit('comparison');
  assert.equal(h.results().length,1);assert.match(h.node('bodyRows').innerHTML,/&lt;img/);assert.doesNotMatch(h.node('bodyRows').innerHTML,/<img/);h.set({aSize:''});h.submit('comparison');assert.equal(h.results().length,1);assert.match(h.node('compareStatus').textContent,/required/);
