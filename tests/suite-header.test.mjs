@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 // The header leads to the other products in the same tab, like navigation within one site.
-// Results that exist only on the page make the browser ask first; see app.mjs.
+// Work that exists only on the page makes the browser ask first; see app.mjs.
 const suite=['https://harriercx.com/','https://harriercx.com/tagharrier.html','https://signal.harriercx.com/','https://lift.harriercx.com/','https://stat.harriercx.com/','https://harriercx.com/getting-started.html'];
 const product='StatHarrier';
 test('the header links home, to every other tool and to the guide, in the same tab, and marks this one',async()=>{

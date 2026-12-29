@@ -52,6 +52,25 @@ test('leaving asks first only while a real result has not been exported',()=>{
  for(const id of ['exportJson','exportReport','exportCsv']){add();assert.equal(h.asksBeforeLeaving(),true,id);h.node(id).handlers.click();assert.equal(h.asksBeforeLeaving(),false,id);}
  add();assert.equal(h.asksBeforeLeaving(),true,'a result added after an export');
 });
+test('leaving asks first while a calculated plan has not been exported, or a plan is linked',async()=>{
+ const inputs={baseline:10,target:12,split:50,traffic:1000,alpha:.05,power:80,planAlternative:'two-sided'};
+ const h=harness(),asks=(expected,why)=>assert.equal(h.asksBeforeLeaving(),expected,why),calculate=(changes={})=>{h.set({...inputs,...changes});h.submit('planner');},press=id=>h.node(id).handlers.click();
+ const open=async text=>{h.node('planFile').files=[{size:text.length,text:async()=>text}];await h.node('planFile').handlers.change();};
+ const file=changes=>JSON.stringify({schema:'harrier-stats-plan/3',...core.planSample({aRate:.1,bRate:.12,variantShare:.5,dailyTraffic:1000,alpha:.05,power:.8,alternative:'two-sided',...changes})});
+ press('exportPlan');press('usePlan');asks(false,'nothing calculated');
+ calculate();asks(true,'calculated');press('exportPlan');asks(false,'exported');
+ calculate({target:13});asks(true,'replaced after an export');h.node('planner').handlers.input();asks(false,'edited inputs come back with the browser');
+ calculate({target:101});asks(false,'no plan from invalid inputs');
+ // A linked plan checks later results. A file on disk doesn't bring that link back by itself.
+ calculate();press('usePlan');asks(true,'linked');press('exportPlan');asks(true,'linked and exported');h.node('planner').handlers.input();asks(true,'still linked after an edit in the planner');
+ press('clearPlan');asks(false,'removed');
+ calculate();press('usePlan');press('clearPlan');asks(true,'removed, but the calculated plan was never exported');h.node('planner').handlers.input();asks(false,'and then edited');
+ await open('{}');asks(false,'a file that is not a plan');await open(file());asks(true,'opened from a file');
+ await open('{}');asks(true,'a bad file leaves the linked plan');await open(file({bRate:.13}));asks(true,'replaced by another file');press('clearPlan');asks(false,'opened plan removed');
+ // Results and plans count separately.
+ await open(file());h.set({aSize:1000,aOrders:100,bSize:1000,bOrders:130});h.submit('comparison');assert.equal(h.results().length,1);press('exportJson');asks(true,'results exported, plan still linked');press('clearPlan');asks(false,'both safe');
+ h.runExample();asks(false,'an example is not work');
+});
 test('comparison form renders escaped names and retains prior result on invalid input',()=>{
  const h=harness();h.set({testName:'<img src=x onerror=alert(1)>',aSize:1000,aOrders:100,bSize:1000,bOrders:130,comparisonAlpha:.05,comparisonAlternative:'two-sided'});h.submit('comparison');
  assert.equal(h.results().length,1);assert.match(h.node('bodyRows').innerHTML,/&lt;img/);assert.doesNotMatch(h.node('bodyRows').innerHTML,/<img/);h.set({aSize:''});h.submit('comparison');assert.equal(h.results().length,1);assert.match(h.node('compareStatus').textContent,/required/);

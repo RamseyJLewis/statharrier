@@ -6,10 +6,11 @@ import {DIRECTION,TOOL_VERSION,allocationText,confidence,decision,formatP,interp
 import {canDraw,scale} from './scale.mjs';
 const $=id=>document.getElementById(id);
 const results=[];let plan=null;let linkedPlan=null;let nextId=1;
-// Results live only on this page, so the browser asks before leaving loses one that was never exported. Examples don't count.
+// Work lives only on this page, so the browser asks before leaving loses a result or a calculated plan that was never exported,
+// or a linked plan: without it, later results would go unchecked. Examples don't count. A browser may still skip the question.
 const exported=new Set(),askFirst=e=>e.preventDefault();
-function guardResults(){(results.some(r=>r.source==='user'&&!exported.has(r.id))?addEventListener:removeEventListener)('beforeunload',askFirst);}
-function exportResults(name,mime,write){const chosen=exportRows(results);save(name,write(chosen),mime);for(const r of chosen.rows)exported.add(r.id);guardResults();}
+function guardWork(){(linkedPlan||plan&&!exported.has(plan)||results.some(r=>r.source==='user'&&!exported.has(r.id))?addEventListener:removeEventListener)('beforeunload',askFirst);}
+function exportResults(name,mime,write){const chosen=exportRows(results);save(name,write(chosen),mime);for(const r of chosen.rows)exported.add(r.id);guardWork();}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const FIELD_NAMES={aSize:'Control participants',aOrders:'Control converters',bSize:'Variant participants',bOrders:'Variant converters',comparisonAlpha:'Alpha',comparisonSplit:'Planned variant allocation',baseline:'Baseline conversion',target:'Target conversion',split:'Variant allocation',traffic:'Participants per day',alpha:'Alpha',power:'Target power'};
 // An error tied to one input, so the page can mark it and move focus there.
@@ -43,7 +44,7 @@ function technical(r){
  return [['Test decision',decision(r)],['Alternative',DIRECTION[r.alternative]],['Alpha',r.alpha],['z',r.z==null?'Not estimated':r.z.toFixed(3)],['p-value',formatP(r)],['Assignment check',allocationText(r.allocation)]].map(([label,value])=>'<dt>'+label+'</dt><dd>'+esc(value)+'</dd>').join('');
 }
 function renderResults(){
- guardResults();
+ guardWork();
  // Once there is a real result, examples stay on screen but leave exports and print.
  const {rows,leftOut}=exportRows(results),caution=severalTests(rows),skip=r=>leftOut&&r.source==='example'?' no-print':'',tag=r=>r.source==='example'?EXAMPLE_TAG:'';
  $('exampleNote').hidden=!leftOut;$('severalTests').hidden=!caution;$('severalTests').textContent=caution;
@@ -80,7 +81,7 @@ $('exampleButtons').querySelectorAll('button').forEach(button=>button.addEventLi
 $('comparison').addEventListener('input',showExamples);
 // Results added while a plan is linked are checked against it.
 function linkPlan(next){
- linkedPlan=next;$('linkedPlan').hidden=!next;$('planFileField').hidden=!!next;showExamples();
+ linkedPlan=next;guardWork();$('linkedPlan').hidden=!next;$('planFileField').hidden=!!next;showExamples();
  if(!next)return;
  $('comparisonAlpha').value=String(next.alpha);$('comparisonAlternative').value=next.alternative;$('comparisonSplit').value=percentText(next.variantShare);
  $('linkedPlanText').textContent='Checking new results against your plan: '+next.aSize.toLocaleString()+' control and '+next.bSize.toLocaleString()+' variant participants, '+pct(next.aRate)+' → '+pct(next.bRate)+', α '+next.alpha+', '+DIRECTION[next.alternative]+'. Alpha, alternative and allocation are filled in for you.';
@@ -112,11 +113,11 @@ function describePlanCheck(p){
  if(p.sizeDrivenBy==='minimum-cells')parts.push('The sample size here is set by the 20-observation minimum per outcome, not by the power target, so it may be larger than you need.');
  return parts.join(' ');
 }
-function invalidatePlan(){const had=plan!==null;plan=null;$('planResult').hidden=true;$('planHint').hidden=false;if(had)showStatus('plannerError','Inputs changed; calculate again.');}
+function invalidatePlan(){const had=plan!==null;plan=null;guardWork();$('planResult').hidden=true;$('planHint').hidden=false;if(had)showStatus('plannerError','Inputs changed; calculate again.');}
 $('planner').addEventListener('input',invalidatePlan);
 $('planner').addEventListener('change',invalidatePlan);
 $('planner').addEventListener('submit',e=>{e.preventDefault();clearError();invalidatePlan();try{
- plan=planSample({aRate:read('baseline')/100,bRate:read('target')/100,variantShare:read('split')/100,dailyTraffic:read('traffic'),alpha:read('alpha'),power:read('power')/100,alternative:$('planAlternative').value});
+ plan=planSample({aRate:read('baseline')/100,bRate:read('target')/100,variantShare:read('split')/100,dailyTraffic:read('traffic'),alpha:read('alpha'),power:read('power')/100,alternative:$('planAlternative').value});guardWork();
  plan.finiteSample=checkPlan(plan);plan.detectableByRunTime=detectableByRunTime(plan);
  $('planAnswer').textContent=planAnswer(plan);$('planTime').textContent=planTime(plan);
  $('planTotals').innerHTML=[['Approximate power',pct(plan.achievedPower)],['Enumerated power',plan.finiteSample.power===null?'Not computed':pct(plan.finiteSample.power)],['Enumerated false-positive rate',plan.finiteSample.falsePositiveRate===null?'Not computed':pct(plan.finiteSample.falsePositiveRate)],['Relative MDE',pct(plan.relativeEffect)]].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>').join('');
@@ -129,6 +130,6 @@ const now=()=>new Date().toISOString();
 $('exportJson').addEventListener('click',()=>exportResults('statharrier-results.json','application/json',chosen=>JSON.stringify(resultsDocument(chosen,now()),null,2)));
 $('exportReport').addEventListener('click',()=>exportResults('statharrier-report.md','text/markdown;charset=utf-8',({rows})=>resultsMarkdown(rows,now())));
 $('exportCsv').addEventListener('click',()=>exportResults('statharrier-results.csv','text/csv;charset=utf-8',({rows})=>resultsCsv(rows)));
-$('exportPlan').addEventListener('click',()=>{if(plan)save('statharrier-plan.json',JSON.stringify({schema:'harrier-stats-plan/3',tool:'StatHarrier',toolVersion:TOOL_VERSION,exportedAt:now(),...plan},null,2),'application/json');});
+$('exportPlan').addEventListener('click',()=>{if(!plan)return;save('statharrier-plan.json',JSON.stringify({schema:'harrier-stats-plan/3',tool:'StatHarrier',toolVersion:TOOL_VERSION,exportedAt:now(),...plan},null,2),'application/json');exported.add(plan);guardWork();});
 function show(planner){$('plannerSection').hidden=!planner;$('quickSection').hidden=planner;for(const [id,active] of [['tabQuick',!planner],['tabPlanner',planner]]){$(id).setAttribute('aria-pressed',String(active));}}
 $('tabQuick').addEventListener('click',()=>show(false));$('tabPlanner').addEventListener('click',()=>show(true));$('printBtn').addEventListener('click',()=>window.print());
